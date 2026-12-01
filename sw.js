@@ -1,10 +1,11 @@
-const CACHE_NAME = 'dkschool-pwa-v1';
+const CACHE_NAME = 'dkschool-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/icon.svg'
