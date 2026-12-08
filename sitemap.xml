@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Thay TEN-GITHUB và TEN-REPO bằng tên tài khoản và repo GitHub của bạn nếu gửi lên Google Search Console -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://TEN-DU-AN-CUA-BAN.web.app/</loc>
+    <loc>https://TEN-GITHUB.github.io/TEN-REPO/</loc>
     <priority>1.0</priority>
   </url>
 </urlset>
