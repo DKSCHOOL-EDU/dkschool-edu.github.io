@@ -1,0 +1,28 @@
+/* DKSCHOOL Offline-Resilient Fallback CSS (ensures clean layout even with 0 Internet / no Tailwind CDN) */
+:root {
+  --dk-navy: #0B1B3F;
+  --dk-sky: #0284C7;
+  --dk-bg: #F7FBFF;
+  --dk-surface: #FFFFFF;
+  --dk-text: #0F172A;
+  --dk-border: #E2E8F0;
+}
+html.dark {
+  --dk-bg: #081222;
+  --dk-surface: #0F172A;
+  --dk-text: #F1F5F9;
+  --dk-border: #1E293B;
+}
+body {
+  margin: 0;
+  background: var(--dk-bg);
+  color: var(--dk-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+button, input, select, textarea { font: inherit; }
+.hidden { display: none; }
+.glass-panel { background: var(--dk-surface); border: 1px solid var(--dk-border); border-radius: 1rem; }
+#siteHeader { background: var(--dk-surface); border-bottom: 1px solid var(--dk-border); }
+#siteFooter { background: var(--dk-navy); color: #fff; }
+pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; }
