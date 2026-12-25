@@ -355,12 +355,24 @@
         display: block !important;
         position: static !important;
         width: 100% !important;
+        max-width: 100% !important;
         height: auto !important;
-        overflow: visible !important;
+        overflow-x: hidden !important;
+        overflow-y: visible !important;
         background: #ffffff !important;
         color: #0f172a !important;
         margin: 0 !important;
         padding: 0 !important;
+        box-sizing: border-box !important;
+      }
+      body.dk-printing-sheet #dkNativePrintMount table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+      }
+      body.dk-printing-sheet #dkNativePrintMount img {
+        max-width: 100% !important;
+        height: auto !important;
       }
       body.dk-printing-sheet #dkNativePrintMount .toolbar,
       body.dk-printing-sheet #dkNativePrintMount .no-print {
@@ -614,6 +626,7 @@
         </span>
       </div>
     </div>
+    <div class="text-center pb-2"><span id="dkRustEngineBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-orange-500/15 text-orange-600 dark:text-orange-300 border border-orange-400/30">⚡ Rust/WASM</span></div>
   </footer>
 
   <!-- AUTOMATIC MOBILE BOTTOM BAR (Only on small screens, zero UI toggle) -->
@@ -1088,6 +1101,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=61" defer></script>
+  <script src="app.js?v=67" defer></script>
 </body>
 </html>

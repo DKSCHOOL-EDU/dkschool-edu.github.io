@@ -1,8 +1,8 @@
-const CACHE_NAME = 'dkschool-pwa-v61';
+const CACHE_NAME = 'dkschool-pwa-v67';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app.js?v=61',
+  './app.js?v=67',
   './offline-fallback.css',
   './manifest.webmanifest',
   './icons/icon-192.png',

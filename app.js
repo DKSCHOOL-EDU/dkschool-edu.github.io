@@ -1,6 +1,37 @@
 (function () {
       'use strict';
 
+      // =========================================================================
+      // DKSCHOOL v64: Rust / WebAssembly Runtime Bridge (Auto-Fallback to JS)
+      // =========================================================================
+      window.__DK_RUST__ = { ready: false, info: 'JS Fallback' };
+      (async function initDkRustWasm() {
+        try {
+          const mod = await import('./wasm/dkschool_core.js');
+          if (typeof mod.default === 'function') await mod.default();
+          window.__DK_RUST__ = {
+            ready: true,
+            info: typeof mod.rust_engine_info === 'function' ? mod.rust_engine_info() : 'DKSCHOOL Rust/WASM Core',
+            decodeVault: mod.decode_vault_b64,
+            crc32: mod.crc32_bytes,
+            scoreTf: mod.score_tf_count,
+            compareShort: mod.compare_short_answer,
+            resultHash: mod.fnv1a_result_hash,
+            fuzzyScore: mod.fuzzy_search_score
+          };
+          const badge = document.getElementById('dkRustEngineBadge');
+          if (badge) {
+            badge.textContent = '⚡ Rust/WASM Active';
+            badge.classList.remove('hidden');
+          }
+          console.log('[DKSCHOOL]', window.__DK_RUST__.info);
+        } catch (e) {
+          // Graceful fallback when running locally without compiled ./wasm/
+          window.__DK_RUST__ = { ready: false, info: 'JS Fallback' };
+        }
+      })();
+
+
       // =========================================================
       // 0. CẤU HÌNH ĐÁM MÂY FIREBASE (DÁN MÃ CỦA BẠN ĐỂ LƯU VĨNH VIỄN)
       // Khi để trống apiKey, web tự chạy chế độ cục bộ (Local).
@@ -1768,7 +1799,10 @@
           const baseMax = scaleByRight[4] || 1.0;
           const customMax = Number(q.points) > 0 ? Number(q.points) : baseMax;
           const rawVal = scaleByRight[rightCount] ?? 0;
-          const earned = customMax === baseMax ? rawVal : Math.round((rawVal / baseMax) * customMax * 100) / 100;
+          const isStdMoetTf = !bp.tfScale && (q.statements || []).length === 4;
+          const earned = (isStdMoetTf && window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.scoreTf === 'function')
+            ? window.__DK_RUST__.scoreTf(rightCount, customMax)
+            : (customMax === baseMax ? rawVal : Math.round((rawVal / baseMax) * customMax * 100) / 100);
           const wrongCount = (q.statements || []).length - rightCount;
           return { earned, max: customMax, rightCount, wrongCount, status: rightCount === (q.statements || []).length ? 'correct' : (rightCount > 0 ? 'partial' : 'wrong') };
         }
@@ -1786,7 +1820,11 @@
         }
         if (q.type === 'short') {
           const pts = Number(q.points) > 0 ? Number(q.points) : getQuestionDefaultPoints(examTerm, examSubject, 'short');
-          const isCorrect = userAns !== undefined && normalizeShortAnswer(userAns) === normalizeShortAnswer(q.answer) && normalizeShortAnswer(userAns) !== '';
+          const isCorrect = userAns !== undefined && String(userAns).trim() !== '' && (
+            (window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.compareShort === 'function')
+              ? window.__DK_RUST__.compareShort(String(userAns), String(q.answer ?? ''))
+              : (normalizeShortAnswer(userAns) === normalizeShortAnswer(q.answer) && normalizeShortAnswer(userAns) !== '')
+          );
           return { earned: isCorrect ? pts : 0, max: pts, status: isCorrect ? 'correct' : 'wrong' };
         }
         if (q.type === 'essay') {
@@ -3538,7 +3576,11 @@
           if (state.filters.onlySaved && !state.bookmarks.includes(ex.id)) return false;
           if (state.filters.search.trim()) {
             const q = state.filters.search.trim().toLowerCase();
-            if (!ex.title.toLowerCase().includes(q) && !subjectName(ex.subject).toLowerCase().includes(q)) return false;
+            const hay = `${ex.title || ''} ${ex.code || ''} ${subjectName(ex.subject)} ${ex.series || ''}`;
+            const hit = (window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.fuzzyScore === 'function')
+              ? window.__DK_RUST__.fuzzyScore(q, hay) > 0
+              : hay.toLowerCase().includes(q);
+            if (!hit) return false;
           }
           return true;
         });
@@ -4706,18 +4748,24 @@
             }
             const qs = Array.isArray(data && data.questions) ? data.questions : [];
             if (data && data._vault) {
-              const bin = atob(data._vault);
-              const mk = 'DKSCHOOL_VAULT_2026_V4_KEY';
-              const bytes = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ mk.charCodeAt(i % mk.length);
-              const kv = JSON.parse(new TextDecoder().decode(bytes));
+              let kv = null;
+              if (window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.decodeVault === 'function') {
+                try { kv = JSON.parse(window.__DK_RUST__.decodeVault(String(data._vault))); } catch {}
+              }
+              if (!kv) {
+                const bin = atob(data._vault);
+                const mk = 'DKSCHOOL_VAULT_2026_V4_KEY';
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ mk.charCodeAt(i % mk.length);
+                kv = JSON.parse(new TextDecoder().decode(bytes));
+              }
               qs.forEach(q => {
                 const v = kv[q.id];
                 if (!v) return;
                 if (q.type === 'mcq') q.answer = v.a;
                 else if (q.type === 'tf' && Array.isArray(q.statements) && Array.isArray(v.a)) {
                   q.statements.forEach((st, idx) => { st.answer = Boolean(v.a[idx]); });
-                } else if (q.type === 'short') q.answer = v.a;
+                } else if (q.type === 'short' || q.type === 'essay') q.answer = v.a;
                 else if (q.type === 'multi') q.answers = v.a;
                 if (v.e !== undefined) q.explanation = v.e;
               });
@@ -6083,7 +6131,16 @@
           submittedTs: Date.now(),
           roomCode: state.activeRoomCode || '',
           className: (state.user && state.user.className) || '12A1',
-          date: new Date().toLocaleString('vi-VN')
+          date: new Date().toLocaleString('vi-VN'),
+          tinTrack: activeTinTrack || '',
+          answers: JSON.parse(JSON.stringify(s.answers || {})),
+          correctCount: breakdown.filter(b => b.res.status === 'correct').length,
+          partialCount: breakdown.filter(b => b.res.status === 'partial').length,
+          wrongCount: breakdown.filter(b => b.res.status === 'wrong').length,
+          totalQuestions: breakdown.length,
+          verifyHash: (window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.resultHash === 'function')
+            ? window.__DK_RUST__.resultHash(`${submissionId}|${s.exam.id}|${score10.toFixed(2)}`)
+            : ''
         });
         saveSubmissionToCloud(state.history[0]);
         if (state.user) {
@@ -6226,6 +6283,77 @@
               </div>
             </section>
 
+            <!-- Interactive Answer Key & Result Matrix Table -->
+            <section class="glass-panel rounded-2xl p-4 sm:p-5 border border-sky-100 dark:border-slate-800 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Bảng tổng hợp đáp án &amp; kết quả từng câu</h2>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Chạm vào bất kỳ câu nào trong bảng để nhảy thẳng đến lời giải chi tiết.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                  <button type="button" data-res-filter="all" class="res-filter-btn px-3 py-1 rounded-full bg-sky-600 text-white">Tất cả (${r.breakdown.length})</button>
+                  <button type="button" data-res-filter="wrong" class="res-filter-btn px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">Câu sai (${r.breakdown.filter(b => b.res.status === 'wrong' || b.res.status === 'partial').length})</button>
+                  <button type="button" data-res-filter="correct" class="res-filter-btn px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Câu đúng (${correctCount})</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                <table class="w-full text-xs sm:text-[13px] border-collapse">
+                  <thead>
+                    <tr class="bg-sky-50 dark:bg-slate-800 text-sky-900 dark:text-sky-200 font-bold">
+                      <th class="py-2 px-2.5 text-center border-b border-slate-200 dark:border-slate-700 w-14">Câu</th>
+                      <th class="py-2 px-2.5 text-center border-b border-slate-200 dark:border-slate-700">Bạn chọn</th>
+                      <th class="py-2 px-2.5 text-center border-b border-slate-200 dark:border-slate-700">Đáp án đúng</th>
+                      <th class="py-2 px-2.5 text-center border-b border-slate-200 dark:border-slate-700 w-20">Điểm</th>
+                      <th class="py-2 px-2.5 text-center border-b border-slate-200 dark:border-slate-700 w-24">Kết quả</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${r.breakdown.map((item, idx) => {
+                      const q = item.q;
+                      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+                      const labels = ['a', 'b', 'c', 'd'];
+                      let userTxt = '—';
+                      let rightTxt = '—';
+                      if (q.type === 'mcq') {
+                        userTxt = (item.userAns !== undefined && item.userAns !== null && letters[Number(item.userAns)]) ? letters[Number(item.userAns)] : 'Bỏ trống';
+                        rightTxt = (q.answer !== undefined && letters[q.answer]) ? letters[q.answer] : '—';
+                      } else if (q.type === 'tf' && Array.isArray(q.statements)) {
+                        const ua = item.userAns || {};
+                        userTxt = q.statements.map((_, si) => `${labels[si]}:${ua[si] === true ? 'Đ' : (ua[si] === false ? 'S' : '-')}`).join(' ');
+                        rightTxt = q.statements.map((st, si) => `${labels[si]}:${st.answer ? 'Đ' : 'S'}`).join(' ');
+                      } else if (q.type === 'short') {
+                        userTxt = String(item.userAns || '').trim() || 'Bỏ trống';
+                        rightTxt = String(q.answer ?? '—');
+                      } else if (q.type === 'essay') {
+                        userTxt = String(item.userAns || '').trim() ? 'Đã làm' : 'Chưa làm';
+                        rightTxt = String(q.answer || 'Xem giải');
+                      }
+                      const st = item.res.status;
+                      const rowCls = st === 'correct'
+                        ? 'hover:bg-emerald-50/70 dark:hover:bg-emerald-950/25'
+                        : (st === 'partial' ? 'bg-amber-50/35 dark:bg-amber-950/15 hover:bg-amber-50/70' : (st === 'pending' ? 'hover:bg-sky-50/60' : 'bg-rose-50/40 dark:bg-rose-950/15 hover:bg-rose-50/80'));
+                      const stBadge = st === 'correct'
+                        ? '<span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-[11px]">Đúng</span>'
+                        : (st === 'partial'
+                          ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 font-bold text-[11px]">Một phần</span>'
+                          : (st === 'pending'
+                            ? '<span class="px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-bold text-[11px]">Chờ chấm</span>'
+                            : '<span class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold text-[11px]">Sai</span>'));
+                      return `
+                        <tr data-jump-q="${idx}" class="res-jump-row cursor-pointer transition-colors ${rowCls}">
+                          <td class="py-2 px-2.5 text-center font-mono font-bold text-slate-800 dark:text-slate-100">${idx + 1}</td>
+                          <td class="py-2 px-2.5 text-center font-mono ${st === 'wrong' ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-700 dark:text-slate-200'}">${esc(userTxt)}</td>
+                          <td class="py-2 px-2.5 text-center font-mono font-bold text-emerald-700 dark:text-emerald-300">${esc(rightTxt)}</td>
+                          <td class="py-2 px-2.5 text-center font-mono text-slate-600 dark:text-slate-300">${item.res.earned.toFixed(2)}/${item.res.max.toFixed(2)}</td>
+                          <td class="py-2 px-2.5 text-center">${stBadge}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
             <section class="space-y-4">
               <h2 class="text-lg font-bold text-knavy dark:text-white">Đáp án &amp; Lời giải chi tiết</h2>
               ${r.breakdown.map((item, idx) => {
@@ -6238,7 +6366,7 @@
                     ? (item.res.rightCount === 4 ? 'Đúng hết 4/4 ý' : (item.res.rightCount === 0 ? 'Sai hết 4/4 ý' : `Đúng ${item.res.rightCount}/4 ý (sai ${item.res.wrongCount} ý)`))
                     : (item.res.status === 'correct' ? 'Đúng' : (item.res.status === 'partial' ? 'Đạt một phần' : 'Sai')));
                 const ptsBadge = item.res.status === 'pending' ? statusLabel : `${statusLabel} (+${item.res.earned.toFixed(2)}đ)`;
-                return `<article class="glass-panel rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                return `<article id="resQCard-${idx}" data-q-status="${item.res.status}" class="res-sol-card glass-panel rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 scroll-mt-20">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2"><span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-knavy text-white">Câu ${idx + 1}</span><span class="text-xs font-bold px-2.5 py-1 rounded-lg ${badge}">${ptsBadge}</span></div>
                     <span class="text-xs text-slate-600 dark:text-slate-300">${esc(item.q.topic || '')}</span>
@@ -6271,6 +6399,31 @@
         const prBtn = document.getElementById('printResultExamBtn'); if (prBtn) prBtn.addEventListener('click', () => exportExamToPdfSynced(r.exam));
         root.querySelectorAll('.zoom-img-btn').forEach(btn => btn.addEventListener('click', () => openImageLightbox(btn.dataset.zoomImg)));
         document.getElementById('backToDashBtn').addEventListener('click', () => navigate('dashboard'));
+        root.querySelectorAll('.res-jump-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const target = document.getElementById('resQCard-' + row.dataset.jumpQ);
+            if (target) {
+              target.classList.remove('hidden');
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+        root.querySelectorAll('.res-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const f = btn.dataset.resFilter;
+            root.querySelectorAll('.res-filter-btn').forEach(b => {
+              const active = b.dataset.resFilter === f;
+              b.className = active
+                ? 'res-filter-btn px-3 py-1 rounded-full bg-sky-600 text-white'
+                : 'res-filter-btn px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700';
+            });
+            root.querySelectorAll('.res-sol-card').forEach(card => {
+              const st = card.dataset.qStatus;
+              const show = f === 'all' || (f === 'correct' && st === 'correct') || (f === 'wrong' && (st === 'wrong' || st === 'partial'));
+              card.classList.toggle('hidden', !show);
+            });
+          });
+        });
         document.getElementById('copyScoreBtn').addEventListener('click', () => {
           copyText(`[DKSCHOOL] Kết quả ${r.exam.title}: ${r.score10.toFixed(1)}/10 điểm (${correctCount}/${r.breakdown.length} câu trọn điểm · ${formatTime(r.elapsedSec)}).`);
           showToast('Đã sao chép kết quả!', 'success');
@@ -6730,37 +6883,44 @@
         return pages;
       }
 
-      async function _dkExportHtmlToPdfChunked(bodyInnerHtml, styleCss, safeFileName) {
+      async function _dkExportHtmlToPdfChunked(bodyInnerHtml, styleCss, safeFileName, extraOpts) {
         const safeName = String(safeFileName || 'DKSCHOOL-De-thi').replace(/[^\w\-]+/g, '-').slice(0, 70);
         const pdfFileName = safeName + '.pdf';
+        const bodyCls = (extraOpts && extraOpts.bodyClassName) ? String(extraOpts.bodyClassName) : '';
 
         const oldModal = document.getElementById('dkPdfProgressModal');
         if (oldModal) oldModal.remove();
         const oldStage = document.getElementById('dkPdfStageRoot');
         if (oldStage) oldStage.remove();
 
-        const prog = document.createElement('div');
-        prog.id = 'dkPdfProgressModal';
-        prog.style.cssText = 'position:fixed;inset:0;z-index:210;background:rgba(11,27,63,0.86);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
-        prog.innerHTML = `<div id="dkPdfModalCard" style="background:#ffffff;color:#0f172a;border-radius:20px;padding:24px 26px;max-width:400px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.35);font-family:system-ui,-apple-system,sans-serif;">
-          <div style="font-size:16px;font-weight:800;color:#0369a1;margin-bottom:6px;">Đang tạo file PDF chuẩn A4...</div>
-          <div id="dkPdfProgText" style="font-size:13px;color:#475569;margin-bottom:14px;">Đang dựng nội dung, công thức toán và hình ảnh...</div>
-          <div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;"><div id="dkPdfProgBar" style="height:100%;width:12%;background:linear-gradient(90deg,#0284c7,#e11d48);transition:width 0.2s;"></div></div>
-        </div>`;
-        document.body.appendChild(prog);
-        const setProg = (txt, pct) => {
-          const tEl = prog.querySelector('#dkPdfProgText');
-          const bEl = prog.querySelector('#dkPdfProgBar');
-          if (tEl) tEl.textContent = txt;
-          if (bEl) bEl.style.width = Math.min(100, Math.max(5, pct)) + '%';
-        };
-
-        // Same-document staging container (opacity:1, hidden cleanly behind modal z-index:210 -> 100% compatible with html2canvas!)
+        // Completely silent off-screen/behind-page staging container (NO loading popup!)
         const stage = document.createElement('div');
         stage.id = 'dkPdfStageRoot';
-        stage.style.cssText = 'position:fixed;left:0;top:0;width:740px;background:#ffffff;color:#1e293b;z-index:195;opacity:1;pointer-events:none;overflow:visible;';
-        const scopedCss = String(styleCss || '').replace(/(^|[},\s])body(?=[\s.{,:])/gm, '$1#dkPdfStageRoot');
-        stage.innerHTML = `<style>${scopedCss}\n#dkPdfStageRoot{width:740px!important;background:#ffffff!important;color:#1e293b!important;font-family:"Times New Roman",Times,serif!important;font-size:12pt!important;line-height:1.42!important;padding:0!important;margin:0!important;}\n#dkPdfStageRoot .dk-pdf-page-box{width:740px;background:#ffffff;padding:12px 16px 14px;box-sizing:border-box;color:#1e293b;}</style><div id="dkPdfMeasureFlow" style="width:708px;margin:0 auto;background:#ffffff;">${bodyInnerHtml}</div>`;
+        if (bodyCls) stage.className = bodyCls;
+        stage.style.cssText = 'position:fixed;left:0;top:0;width:720px;max-width:720px;background:#ffffff;color:#1e293b;z-index:-9999;opacity:0;pointer-events:none;overflow:hidden;';
+        const scopedCss = String(styleCss || '')
+          .replace(/@page\s*\{[\s\S]*?\}/gi, '')
+          .replace(/@media\s+print\s*\{[\s\S]*?\}\s*(?=\n|$)/gi, '')
+          .replace(/body\.show-solutions/g, '#dkPdfStageRoot.show-solutions')
+          .replace(/body\.show-sol-detail/g, '#dkPdfStageRoot.show-sol-detail')
+          .replace(/body\.show-exam-first/g, '#dkPdfStageRoot.show-exam-first')
+          .replace(/(^|[},\s])body(?=[\s.{,:])/gm, '$1#dkPdfStageRoot');
+
+        const a4SafeCss = `
+#dkPdfStageRoot { width:720px !important; max-width:720px !important; background:#ffffff !important; color:#1e293b !important; font-family:"Times New Roman",Times,serif !important; font-size:11.5pt !important; line-height:1.42 !important; padding:0 !important; margin:0 !important; box-sizing:border-box !important; }
+#dkPdfStageRoot *, #dkPdfStageRoot *::before, #dkPdfStageRoot *::after { box-sizing:border-box !important; max-width:100%; }
+#dkPdfStageRoot .dk-pdf-page-box { width:720px; max-width:720px; background:#ffffff; padding:8px 14px 10px; box-sizing:border-box; color:#1e293b; overflow:hidden; }
+#dkPdfStageRoot .sheet-wrap, #dkPdfStageRoot .exam-variant, #dkPdfStageRoot .dk-page { width:100% !important; max-width:100% !important; min-height:0 !important; margin:0 !important; padding:0 !important; box-shadow:none !important; border-radius:0 !important; background:#ffffff !important; }
+#dkPdfStageRoot table { width:100% !important; max-width:100% !important; table-layout:fixed !important; border-collapse:collapse; }
+#dkPdfStageRoot th, #dkPdfStageRoot td { overflow-wrap:break-word; word-wrap:break-word; }
+#dkPdfStageRoot .mono { word-break:break-all; }
+#dkPdfStageRoot .info-row { flex-wrap:wrap; }
+#dkPdfStageRoot img { max-width:100% !important; height:auto !important; }
+#dkPdfStageRoot pre, #dkPdfStageRoot code { white-space:pre-wrap !important; word-break:break-word !important; max-width:100% !important; }
+#dkPdfStageRoot .katex-display { max-width:100% !important; overflow:hidden !important; font-size:0.92em; }
+#dkPdfStageRoot .toolbar, #dkPdfStageRoot .no-print { display:none !important; }
+`;
+        stage.innerHTML = `<style>${scopedCss}\n${a4SafeCss}</style><div id="dkPdfMeasureFlow" style="width:692px;max-width:692px;margin:0 auto;background:#ffffff;">${bodyInnerHtml}</div>`;
         document.body.appendChild(stage);
 
         try {
@@ -6785,22 +6945,52 @@
           try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch {}
           const imgs = Array.from(flow.querySelectorAll('img'));
           await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; setTimeout(res, 1500); })));
-          await new Promise(r => setTimeout(r, 80));
+          await new Promise(r => setTimeout(r, 60));
 
-          const rootChildren = (flow.children.length === 1 && flow.firstElementChild.classList.contains('dk-page'))
-            ? Array.from(flow.firstElementChild.children)
-            : Array.from(flow.children);
+          // Smart unwrapping: flatten .dk-page, .sheet-wrap > table.print-layout > tbody > tr > td, and .exam-variant so every block paginates cleanly on A4!
+          const collectBlocks = (container) => {
+            const list = [];
+            Array.from(container.children).forEach((el) => {
+              const cs = window.getComputedStyle(el);
+              if (cs && cs.display === 'none') return;
+              if (el.classList.contains('dk-page')) {
+                list.push(...collectBlocks(el));
+              } else if (el.classList.contains('exam-first-section')) {
+                list.push(...collectBlocks(el));
+                const pb = document.createElement('div');
+                pb.className = 'dk-page-break';
+                list.push(pb);
+              } else if (el.classList.contains('sheet-wrap')) {
+                const td = el.querySelector('table.print-layout > tbody > tr > td');
+                if (td) list.push(...collectBlocks(td));
+                else list.push(...collectBlocks(el));
+              } else if (el.classList.contains('exam-variant')) {
+                if (el.classList.contains('page-break')) {
+                  const pb = document.createElement('div');
+                  pb.className = 'dk-page-break';
+                  list.push(pb);
+                }
+                list.push(...collectBlocks(el));
+              } else if (el.classList.contains('part-block') || el.classList.contains('sol-section')) {
+                list.push(...collectBlocks(el));
+              } else {
+                list.push(el);
+              }
+            });
+            return list;
+          };
 
-          const MAX_PAGE_H = 1020;
+          const rootChildren = collectBlocks(flow);
+          const MAX_PAGE_H = 980;
           const pages = [];
           let curNodes = [];
           let curH = 0;
           for (const node of rootChildren) {
-            if (node.classList && node.classList.contains('dk-page-break')) {
+            if (node.classList && (node.classList.contains('dk-page-break') || node.classList.contains('page-break'))) {
               if (curNodes.length) { pages.push(curNodes); curNodes = []; curH = 0; }
               continue;
             }
-            const h = Math.max(16, Math.ceil(node.getBoundingClientRect().height) + 8);
+            const h = Math.max(16, Math.ceil(node.getBoundingClientRect().height) + 6);
             if (curNodes.length && curH + h > MAX_PAGE_H) {
               pages.push(curNodes);
               curNodes = [node];
@@ -6814,7 +7004,6 @@
           if (!pages.length) throw new Error('Không có nội dung để xuất PDF');
 
           let jpegPages = [];
-          let usedFallback = false;
           try {
             const h2c = await _dkEnsureHtml2Canvas();
             flow.remove();
@@ -6823,21 +7012,20 @@
             stage.appendChild(pageBox);
 
             for (let pi = 0; pi < pages.length; pi++) {
-              setProg(`Đang xuất PDF: Trang ${pi + 1} / ${pages.length}...`, 15 + Math.round(((pi + 0.5) / pages.length) * 80));
               pageBox.innerHTML = '';
               for (const n of pages[pi]) pageBox.appendChild(n);
-              await new Promise(r => setTimeout(r, 25));
+              await new Promise(r => setTimeout(r, 20));
 
               const boxH = Math.max(200, Math.ceil(pageBox.scrollHeight));
               const canvas = await h2c(pageBox, {
-                scale: 1.5,
+                scale: 1.65,
                 useCORS: true,
                 allowTaint: false,
                 backgroundColor: '#ffffff',
                 logging: false,
-                width: 740,
+                width: 720,
                 height: boxH,
-                windowWidth: 740,
+                windowWidth: 720,
                 windowHeight: boxH + 40,
                 scrollX: 0,
                 scrollY: 0,
@@ -6852,7 +7040,9 @@
                     st.style.position = 'static';
                     st.style.left = '0';
                     st.style.top = '0';
+                    st.style.zIndex = '1';
                     st.style.opacity = '1';
+                    st.style.overflow = 'visible';
                   }
                 }
               });
@@ -6862,77 +7052,33 @@
               canvas.height = 0;
             }
           } catch (h2cErr) {
-            console.warn('html2canvas failed, switching to offline Canvas2D PDF builder:', h2cErr);
-            usedFallback = true;
-            // Re-assemble all nodes into stage for fallback render
+            console.warn('html2canvas fallback:', h2cErr);
             stage.innerHTML = '';
             const flat = document.createElement('div');
             for (const pg of pages) for (const n of pg) flat.appendChild(n);
             stage.appendChild(flat);
-            jpegPages = await _dkRenderDomFallbackJpegs(flat, setProg);
+            jpegPages = await _dkRenderDomFallbackJpegs(flat, null);
           }
 
           stage.remove();
-          setProg('Đang đóng gói file PDF (.pdf)...', 97);
 
           const blob = _dkJpegsToPdfBlob(jpegPages);
           const url = URL.createObjectURL(blob);
-          const sizeMb = (blob.size / (1024 * 1024)).toFixed(2);
 
-          // 1) Immediate auto-download
-          try {
-            const autoA = document.createElement('a');
-            autoA.href = url;
-            autoA.download = pdfFileName;
-            document.body.appendChild(autoA);
-            autoA.click();
-            autoA.remove();
-          } catch {}
+          // Silent direct download immediately (no "Đang tải" popup, no extra modal!)
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = pdfFileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 60000);
 
-          // 2) Guaranteed synchronous save button + View + Native Share
-          const canNativeShare = !!(navigator.canShare && typeof File === 'function' && (() => {
-            try { return navigator.canShare({ files: [new File([blob], pdfFileName, { type: 'application/pdf' })] }); } catch { return false; }
-          })());
-
-          const card = prog.querySelector('#dkPdfModalCard');
-          card.innerHTML = `
-            <div style="width:46px;height:46px;margin:0 auto 10px;border-radius:99px;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;">✓</div>
-            <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">File PDF đã sẵn sàng!</div>
-            <div style="font-size:12.5px;color:#475569;margin-bottom:14px;word-break:break-word;">${esc(pdfFileName)}<br/><strong>${jpegPages.length} trang A4</strong> · <strong>${sizeMb} MB</strong>${usedFallback ? ' · Chế độ tương thích' : ''}</div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <a id="dkPdfDirectSaveLink" href="${url}" download="${esc(pdfFileName)}" style="display:block;width:100%;padding:12px 14px;border-radius:12px;background:#e11d48;color:#ffffff;font-weight:800;font-size:14px;text-decoration:none;box-sizing:border-box;">⬇ Tải file PDF về máy (.pdf)</a>
-              <div style="display:grid;grid-template-columns:${canNativeShare ? '1fr 1fr' : '1fr'};gap:8px;">
-                <a href="${url}" target="_blank" rel="noopener" style="display:block;padding:9px 10px;border-radius:12px;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:13px;text-decoration:none;box-sizing:border-box;">Mở xem PDF</a>
-                ${canNativeShare ? '<button type="button" id="dkPdfShareBtn" style="padding:9px 10px;border-radius:12px;background:#ecfdf5;color:#047857;border:none;font-weight:700;font-size:13px;cursor:pointer;">Lưu / Chia sẻ</button>' : ''}
-              </div>
-              <button type="button" id="dkPdfDoneCloseBtn" style="margin-top:2px;padding:8px 12px;border-radius:10px;background:#f1f5f9;color:#475569;border:none;font-weight:700;font-size:12.5px;cursor:pointer;">Đóng</button>
-            </div>
-            <div style="margin-top:10px;font-size:11px;color:#64748b;">Nếu máy chưa tự lưu, bấm nút màu đỏ ở trên để tải ngay về máy.</div>
-          `;
-
-          const revokeTimer = setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 600000);
-          const closeReady = () => {
-            prog.remove();
-            setTimeout(() => { clearTimeout(revokeTimer); try { URL.revokeObjectURL(url); } catch {} }, 60000);
-          };
-          const closeBtn = card.querySelector('#dkPdfDoneCloseBtn');
-          if (closeBtn) closeBtn.addEventListener('click', closeReady);
-          const shareBtn = card.querySelector('#dkPdfShareBtn');
-          if (shareBtn) {
-            shareBtn.addEventListener('click', async () => {
-              try {
-                const file = new File([blob], pdfFileName, { type: 'application/pdf' });
-                await navigator.share({ title: pdfFileName, files: [file] });
-              } catch {}
-            });
-          }
-
-          showToast(`Đã tạo xong ${pdfFileName} (${jpegPages.length} trang)!`, 'success');
+          showToast(`Đã tải xuống ${pdfFileName} (${jpegPages.length} trang A4)!`, 'success');
           return true;
         } catch (err) {
           console.error('PDF export fatal error:', err);
           try { stage.remove(); } catch {}
-          try { prog.remove(); } catch {}
           showToast('Lỗi tạo PDF: ' + (err && err.message ? err.message : 'Vui lòng thử lại'), 'error');
           return false;
         }
@@ -7091,7 +7237,7 @@
             const idoc = iframe.contentDocument;
             const styleCss = idoc ? Array.from(idoc.querySelectorAll('style')).map(s => s.textContent || '').join('\n') : '';
             const bodyHtml = idoc && idoc.body ? idoc.body.innerHTML : fullHtmlDoc;
-            await _dkExportHtmlToPdfChunked(bodyHtml, styleCss, safeName);
+            await _dkExportHtmlToPdfChunked(bodyHtml, styleCss, safeName, { bodyClassName: idoc && idoc.body ? idoc.body.className : '' });
           } finally {
             pdfBusy = false;
             dlBtn.disabled = false;
@@ -7103,16 +7249,164 @@
       // =========================================================================
       // DKSCHOOL v32: Structured Pedagogical Solution Formatter
       // =========================================================================
-      function renderFormattedExplanation(rawText, q) {
-        const txt = String(rawText || '').trim();
-        if (!txt) return '<p class="text-slate-500 italic text-xs">Chưa có lời giải chi tiết.</p>';
+      // =========================================================================
+      // DKSCHOOL v63: Structured Step-by-Step Pedagogical Solution Engine
+      // Unpacks solutions into: Tóm tắt · Công thức/Kiến thức · Các bước giải · Kết luận
+      // Synchronized across Web, Word (.docx), PDF (.pdf), and Print!
+      // =========================================================================
+      function _dkExtractSummaryFromStem(q) {
+        if (!q || !q.text) return '';
+        const txt = String(q.text).replace(/\r\n/g, '\n');
+        // Extract concise math/given tokens ($...$) from stem (skip tables)
+        const noTbl = txt.split('\n').filter(l => !l.trim().startsWith('|')).join(' ');
+        const mathHits = [];
+        const re = /\$([^$]{1,65})\$/g;
+        let m;
+        while ((m = re.exec(noTbl)) !== null) {
+          const val = m[1].trim();
+          if (val && !mathHits.includes('$' + val + '$')) {
+            mathHits.push('$' + val + '$');
+          }
+          if (mathHits.length >= 5) break;
+        }
+        if (mathHits.length >= 2) {
+          return 'Các dữ kiện chính từ đề bài: ' + mathHits.join('; ') + '.';
+        }
+        return '';
+      }
 
-        // Protect LaTeX math segments so inline markdown formatting never breaks formulas
+      function _dkInferFormulaHint(q, rawExp) {
+        const comb = (String((q && q.text) || '') + ' ' + String(rawExp || '')).toLowerCase();
+        const hints = [
+          [/tiệm cận ngang/, 'Đường tiệm cận ngang của $y = \\frac{ax+b}{cx+d}$ là $y = \\frac{a}{c}$ (tính giới hạn $\\lim_{x\\to\\pm\\infty} y$).'],
+          [/tiệm cận đứng/, 'Đường tiệm cận đứng là nghiệm $x = x_0$ của mẫu số (không là nghiệm của tử số).'],
+          [/tiệm cận xiên/, 'Đường tiệm cận xiên $y = ax + b$ với $a = \\lim_{x\\to\\pm\\infty}\\frac{f(x)}{x}$, $b = \\lim_{x\\to\\pm\\infty}[f(x)-ax]$.'],
+          [/trung điểm/, 'Tọa độ trung điểm $I$ của đoạn $AB$: $I\\left(\\frac{x_A+x_B}{2};\\frac{y_A+y_B}{2};\\frac{z_A+z_B}{2}\\right)$.'],
+          [/trọng tâm/, 'Tọa độ trọng tâm $G$ của $\\triangle ABC$: $G\\left(\\frac{x_A+x_B+x_C}{3};\\frac{y_A+y_B+y_C}{3};\\frac{z_A+z_B+z_C}{3}\\right)$.'],
+          [/tích vô hướng/, 'Tích vô hướng: $\\vec{a}\\cdot\\vec{b} = x_1x_2 + y_1y_2 + z_1z_2 = |\\vec{a}||\\vec{b}|\\cos(\\vec{a},\\vec{b})$.'],
+          [/khoảng biến thiên/, 'Khoảng biến thiên mẫu số liệu ghép nhóm: $R = u_{\\text{cuối}} - u_{\\text{đầu}}$ (xét các nhóm có tần số khác $0$).'],
+          [/khoảng tứ phân vị/, 'Khoảng tứ phân vị: $\\Delta_Q = Q_3 - Q_1$, với $Q_k = u_m + \\frac{\\frac{kn}{4} - C}{n_m}\\cdot(u_{m+1}-u_m)$.'],
+          [/phương sai|độ lệch chuẩn/, 'Phương sai $s^2 = \\frac{1}{n}\\sum m_i(x_i - \\overline{x})^2$; độ lệch chuẩn $s = \\sqrt{s^2}$.'],
+          [/hình chiếu vuông góc/, 'Hình chiếu lên $(Oxy)$: $z=0$; lên $(Oxz)$: $y=0$; lên $(Oyz)$: $x=0$; lên trục $Ox/Oy/Oz$: giữ tọa độ tương ứng, các tọa độ còn lại bằng $0$.'],
+          [/boyle|đẳng nhiệt/, 'Định luật Boyle (quá trình đẳng nhiệt): $p_1 V_1 = p_2 V_2 = \\text{hằng số}$.'],
+          [/charles|đẳng áp/, 'Định luật Charles (quá trình đẳng áp): $\\frac{V_1}{T_1} = \\frac{V_2}{T_2}$ (với $T(\\text{K}) = t(^\\circ\\text{C}) + 273$).'],
+          [/đẳng tích/, 'Quá trình đẳng tích: $\\frac{p_1}{T_1} = \\frac{p_2}{T_2}$ (với $T(\\text{K}) = t(^\\circ\\text{C}) + 273$).'],
+          [/phương trình trạng thái|khí lí tưởng/, 'Phương trình trạng thái khí lí tưởng: $\\frac{p_1V_1}{T_1} = \\frac{p_2V_2}{T_2}$ và $pV = nRT$.'],
+          [/suất điện động cảm ứng|từ thông/, 'Từ thông $\\Phi = NBS\\cos\\alpha$; suất điện động cảm ứng $|e| = \\left|\\frac{\\Delta\\Phi}{\\Delta t}\\right|$.'],
+          [/lực từ/, 'Độ lớn lực từ tác dụng lên đoạn dây mang dòng điện: $F = BIl\\sin\\alpha$ (chiều theo quy tắc bàn tay trái).'],
+          [/chu kì bán rã|độ phóng xạ|phóng xạ/, 'Định luật phóng xạ: $N = N_0 2^{-t/T}$, $H = \\lambda N = \\frac{\\ln 2}{T}N$, $m = m_0 2^{-t/T}$.'],
+          [/năng lượng tỏa ra|độ hụt khối|liên kết riêng/, 'Năng lượng phản ứng hạt nhân: $\\Delta E = (m_{\\text{trước}} - m_{\\text{sau}})c^2$ (với $1\\text{ amu}\\cdot c^2 \\approx 931{,}5\\text{ MeV}$).'],
+          [/nhiệt lượng|nhiệt dung riêng|nóng chảy|hóa hơi/, 'Công thức nhiệt học: $Q = mc\\Delta t$; nóng chảy $Q = \\lambda m$; hóa hơi $Q = Lm$; cân bằng nhiệt $Q_{\\text{tỏa}} = Q_{\\text{thu}}$.'],
+        ];
+        for (const [rx, formula] of hints) {
+          if (rx.test(comb)) return formula;
+        }
+        return '';
+      }
+
+      function _dkBuildStructuredSolution(rawText, q) {
+        const txt = String(rawText || '').trim();
+        if (!txt) return { summary: '', formula: '', steps: [], tfItems: [], conclusion: '', isEmpty: true };
+
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const labels = ['a', 'b', 'c', 'd'];
+
+        // Normalize line breaks
+        let norm = txt.replace(/\r\n/g, '\n');
+        norm = norm.replace(/([.;])\s+(?=[a-d]\)\s*(?:\*\*)?(?:Đúng|Sai))/gi, '$1\n');
+        norm = norm.replace(/([.])\s+(?=Chọn\s+(?:đáp án\s+)?[A-D]\b|Kết luận:|Đáp án đúng:|Đáp số:)/gi, '$1\n');
+
+        const rawLines = norm.split('\n').map(l => l.trim()).filter(Boolean);
+        let summary = '';
+        let formula = '';
+        const steps = [];
+        const tfItems = [];
+        let conclusion = '';
+
+        for (const line of rawLines) {
+          // True/False statement lines
+          const tfM = line.match(/^(?:[-•*+]\s*)?(?:\*\*)?([a-d])\)\s*(?:\*\*)?(Đúng|Sai)(?:\*\*)?\s*[:.\-–—]?\s*(?:\*\*)?\s*(.*)$/i);
+          if (tfM) {
+            tfItems.push({
+              label: tfM[1].toLowerCase(),
+              isTrue: tfM[2].toLowerCase() === 'đúng',
+              text: tfM[3] || (tfM[2].toLowerCase() === 'đúng' ? 'Phát biểu đúng.' : 'Phát biểu sai.')
+            });
+            continue;
+          }
+          // Explicit Summary / Given
+          const sumM = line.match(/^(?:[-•*]\s*)?(?:\*\*)?(?:Tóm tắt|Dữ kiện|Giả thiết)(?:\*\*)?\s*[:\-–—]\s*(.*)$/i);
+          if (sumM) {
+            summary = summary ? (summary + ' ' + sumM[1]) : sumM[1];
+            continue;
+          }
+          // Explicit Formula / Method
+          const frmM = line.match(/^(?:[-•*]\s*)?(?:\*\*)?(?:Công thức|Phương pháp|Kiến thức áp dụng|Áp dụng công thức)(?:\*\*)?\s*[:\-–—]\s*(.*)$/i);
+          if (frmM) {
+            formula = formula ? (formula + ' ' + frmM[1]) : frmM[1];
+            continue;
+          }
+          // Explicit Conclusion
+          if (/^(?:[-•*]\s*)?(?:\*\*)?(?:Chọn\s+(?:đáp án\s+)?[A-D]|Đáp án đúng|Đáp án:|Kết luận|Vậy\b)/i.test(line)) {
+            const cleanC = line.replace(/^[-•*]\s*/, '');
+            conclusion = conclusion ? (conclusion + ' ' + cleanC) : cleanC;
+            continue;
+          }
+          // Explicit Step ("Bước 1: ...")
+          const stM = line.match(/^(?:[-•*+]\s*)?(?:\*\*)?Bước\s+\d+(?:\*\*)?\s*[:.\-–—]\s*(?:\*\*)?\s*(.*)$/i);
+          if (stM) {
+            steps.push(stM[1].trim());
+            continue;
+          }
+          // Strip leading bullet
+          const cleanLine = line.replace(/^[-•+]\s+/, '').trim();
+          // If a single line has chained " => " or " \Rightarrow " outside nested braces, split into clearer sub-steps
+          if (cleanLine.length > 75 && /\$[^$]*\\Rightarrow[^$]*\$/.test(cleanLine) && !/^Giải thích:|^Tạm dịch:|^Thông tin:|^Bài hoàn chỉnh:/.test(cleanLine)) {
+            // Split on sentence boundaries ". " when followed by capital letter or math "$"
+            const parts = cleanLine.split(/(?<=\.)\s+(?=[A-ZĐ\$])/).map(s => s.trim()).filter(Boolean);
+            if (parts.length > 1) {
+              parts.forEach(p => steps.push(p));
+              continue;
+            }
+          }
+          steps.push(cleanLine);
+        }
+
+        // Auto-enrich Summary & Formula if missing and question has math/physics/chem context
+        if (!summary && q && q.type !== 'tf') {
+          summary = _dkExtractSummaryFromStem(q);
+        }
+        if (!formula && q && !/^Giải thích:/i.test(txt)) {
+          formula = _dkInferFormulaHint(q, txt);
+        }
+
+        // Auto-build crisp Conclusion if missing
+        if (!conclusion && q) {
+          if (q.type === 'mcq' && q.answer !== undefined && letters[q.answer]) {
+            const optVal = Array.isArray(q.options) && q.options[q.answer] && !String(q.options[q.answer]).startsWith('data:image/')
+              ? ` (${q.options[q.answer]})` : '';
+            conclusion = `Chọn đáp án **${letters[q.answer]}**${optVal}.`;
+          } else if (q.type === 'short' && q.answer !== undefined && q.answer !== '') {
+            conclusion = `Đáp số cần điền: **${q.answer}**.`;
+          } else if (q.type === 'tf' && Array.isArray(q.statements)) {
+            conclusion = 'Kết luận: ' + q.statements.map((s, i) => `**${labels[i]}) ${s.answer ? 'Đúng' : 'Sai'}**`).join(' · ') + '.';
+          } else if (q.type === 'essay' && q.answer) {
+            conclusion = `Kết quả chính: **${q.answer}**.`;
+          }
+        }
+
+        return { summary, formula, steps, tfItems, conclusion, isEmpty: false };
+      }
+
+      function renderFormattedExplanation(rawText, q) {
+        const s = _dkBuildStructuredSolution(rawText, q);
+        if (s.isEmpty) return '<p class="text-slate-500 italic text-xs">Chưa có lời giải chi tiết.</p>';
+
         const renderInline = (lineStr) => {
           const tokens = [];
           const masked = String(lineStr).replace(/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g, (m) => {
             const idx = tokens.length;
-            tokens.push(_dkNormalizeLatexStars(m));
+            tokens.push(esc(_dkNormalizeLatexStars(m)));
             return `@@DKMATH_${idx}@@`;
           });
           let html = esc(masked);
@@ -7123,74 +7417,65 @@
           return html;
         };
 
-        // Normalize & split cramped single-line solutions into clean logical steps
-        let normalized = txt.replace(/\r\n/g, '\n');
-        // Split inline "a) Đúng ... b) Sai ..." if written on one line
-        normalized = normalized.replace(/([.;])\s+(?=[a-d]\)\s*(?:\*\*)?(?:Đúng|Sai))/gi, '$1\n');
-        // Split before "Chọn đáp án" or "Vậy " if attached at end of a long paragraph
-        normalized = normalized.replace(/([.])\s+(?=Chọn đáp án\b|Kết luận:|Đáp án đúng:)/g, '$1\n');
-
-        const rawLines = normalized.split('\n').map(l => l.trim()).filter(Boolean);
         const blocks = [];
 
-        rawLines.forEach((line) => {
-          // 1. True/False statement line: "- a) Đúng: ..." or "**a) Sai**: ..." or "a) Đúng: ..."
-          const tfMatch = line.match(/^(?:[-•*+]\s*)?(?:\*\*)?([a-d])\)\s*(?:\*\*)?(Đúng|Sai)(?:\*\*)?\s*[:.\-–—]?\s*(?:\*\*)?\s*(.*)$/i);
-          if (tfMatch) {
-            const lbl = tfMatch[1].toLowerCase();
-            const isTrue = tfMatch[2].toLowerCase() === 'đúng';
-            const rest = tfMatch[3] || '';
+        if (s.summary) {
+          blocks.push(`
+            <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">
+              <span class="inline-block px-2 py-0.5 mr-1.5 rounded-md bg-slate-200/90 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-extrabold uppercase tracking-wide">Tóm tắt</span>
+              ${renderInline(s.summary)}
+            </div>
+          `);
+        }
+
+        if (s.formula) {
+          blocks.push(`
+            <div class="px-3 py-2 rounded-xl bg-indigo-50/75 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-900/60 text-[13px] leading-relaxed text-indigo-950 dark:text-indigo-100">
+              <span class="inline-block px-2 py-0.5 mr-1.5 rounded-md bg-indigo-600 text-white text-[11px] font-extrabold uppercase tracking-wide">Công thức</span>
+              ${renderInline(s.formula)}
+            </div>
+          `);
+        }
+
+        if (s.steps.length) {
+          const stepHtml = s.steps.map((st, idx) => {
+            const isEnglishMeta = /^(Giải thích|Thông tin|Bài hoàn chỉnh|Tạm dịch|Ghi chú):/i.test(st);
+            if (isEnglishMeta) {
+              const m = st.match(/^([^:]+):\s*([\s\S]*)$/);
+              return `<div class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200"><strong class="text-sky-800 dark:text-sky-300">${esc(m[1])}:</strong> ${renderInline(m[2])}</div>`;
+            }
+            const lbl = s.steps.length > 1 ? `Bước ${idx + 1}` : 'Lời giải';
+            return `
+              <div class="flex items-start gap-2">
+                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/70 text-sky-800 dark:text-sky-200 text-[11px] font-extrabold">${lbl}</span>
+                <div class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200 flex-1">${renderInline(st)}</div>
+              </div>
+            `;
+          }).join('');
+          blocks.push(`<div class="space-y-1.5 pt-0.5">${stepHtml}</div>`);
+        }
+
+        if (s.tfItems.length) {
+          s.tfItems.forEach((it) => {
             blocks.push(`
-              <div class="flex items-start gap-2.5 py-1.5 px-2.5 rounded-xl ${isTrue ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60' : 'bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60'}">
-                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-md text-[11px] font-extrabold ${isTrue ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${lbl}) ${isTrue ? 'Đúng' : 'Sai'}</span>
-                <div class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200 flex-1">${renderInline(rest || (isTrue ? 'Phát biểu đúng.' : 'Phát biểu sai.'))}</div>
+              <div class="flex items-start gap-2.5 py-1.5 px-2.5 rounded-xl ${it.isTrue ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60' : 'bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60'}">
+                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-md text-[11px] font-extrabold ${it.isTrue ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${it.label}) ${it.isTrue ? 'Đúng' : 'Sai'}</span>
+                <div class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200 flex-1">${renderInline(it.text)}</div>
               </div>
             `);
-            return;
-          }
+          });
+        }
 
-          // 2. Conclusion / Final answer line
-          if (/^(?:[-•*]\s*)?(?:\*\*)?(?:Chọn đáp án|Đáp án đúng|Kết luận|Vậy\s+(?:giá trị|tổng|số|thời gian|chi phí|diện tích|công ty|doanh nghiệp|cơ quan|đáp án|xác suất|ta có|m\s*=|t\s*=))/i.test(line)) {
-            const cleanLine = line.replace(/^[-•*]\s*/, '');
-            blocks.push(`
-              <div class="mt-2 px-3 py-2 rounded-xl bg-sky-50/90 dark:bg-sky-950/45 border-l-4 border-sky-600 text-[13px] font-semibold leading-relaxed text-sky-950 dark:text-sky-100">
-                ${renderInline(cleanLine)}
-              </div>
-            `);
-            return;
-          }
+        if (s.conclusion) {
+          blocks.push(`
+            <div class="mt-1.5 px-3 py-2 rounded-xl bg-sky-50/90 dark:bg-sky-950/45 border-l-4 border-sky-600 text-[13px] font-semibold leading-relaxed text-sky-950 dark:text-sky-100">
+              ${renderInline(s.conclusion)}
+            </div>
+          `);
+        }
 
-          // 3. Explicit Step header ("Bước 1: ...")
-          const stepMatch = line.match(/^(?:[-•*+]\s*)?(?:\*\*)?(Bước\s+\d+)(?:\*\*)?\s*[:.\-–—]\s*(?:\*\*)?\s*(.*)$/i);
-          if (stepMatch) {
-            blocks.push(`
-              <div class="flex items-start gap-2 pt-1">
-                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/70 text-sky-800 dark:text-sky-200 text-[11px] font-extrabold">${esc(stepMatch[1])}</span>
-                <div class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200 flex-1">${renderInline(stepMatch[2])}</div>
-              </div>
-            `);
-            return;
-          }
-
-          // 4. Bullet line ("- ..." or "+ ...")
-          const bulMatch = line.match(/^[-•+]\s+(.*)$/);
-          if (bulMatch) {
-            blocks.push(`
-              <div class="flex items-start gap-2 pl-1 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">
-                <span class="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                <div class="flex-1">${renderInline(bulMatch[1])}</div>
-              </div>
-            `);
-            return;
-          }
-
-          // 5. Standard reasoning paragraph
-          blocks.push(`<p class="text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">${renderInline(line)}</p>`);
-        });
-
-        return `<div class="space-y-1.5 mt-1.5">${blocks.join('')}</div>`;
+        return `<div class="space-y-2 mt-1.5">${blocks.join('')}</div>`;
       }
-
       // =========================================================================
       // DKSCHOOL v32: Pure-JS LaTeX -> Microsoft Word OMML (<m:oMath>) + .docx Builder
       // =========================================================================
@@ -7576,6 +7861,7 @@
           crcTable[n] = c >>> 0;
         }
         const crc32 = (buf) => {
+          if (window.__DK_RUST__ && window.__DK_RUST__.ready && typeof window.__DK_RUST__.crc32 === 'function') return window.__DK_RUST__.crc32(buf) >>> 0;
           let c = 0xFFFFFFFF;
           for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
           return (c ^ 0xFFFFFFFF) >>> 0;
@@ -7871,28 +8157,52 @@
         return out;
       }
 
-      function _dkWordExplanationBlock(expRaw) {
+      function _dkWordExplanationBlock(expRaw, q) {
         const T = _DK_WORD_THEME;
-        const clean = String(expRaw || '').trim();
-        if (!clean) return [];
+        const s = _dkBuildStructuredSolution(expRaw, q);
+        if (s.isEmpty) return [];
         const out = [];
         out.push(_dkWordPara(
-          _dkTextToWordRuns('Lời giải chi tiết:', { bold: true, color: T.primaryDark, sz: 22 }),
-          { left: 180, before: 35, after: 20, fill: T.softBg, leftBorder: T.primary, keepNext: true }
+          _dkTextToWordRuns('Hướng dẫn giải chi tiết:', { bold: true, color: T.primaryDark, sz: 22 }),
+          { left: 180, before: 50, after: 35, fill: T.softBg, leftBorder: T.primary, keepNext: true }
         ));
-        const lines = clean.replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
-        lines.forEach((line, idx) => {
-          const isConc = /^(?:[-•*]\s*)?(?:\*\*)?(?:Chọn đáp án|Đáp án đúng|Kết luận|Vậy\b)/i.test(line);
-          const isStep = /^(?:Bước\s+\d+|[a-d]\)\s*(?:Đúng|Sai))/i.test(line);
+        if (s.summary) {
           out.push(_dkWordPara(
-            _dkTextToWordRuns(line.replace(/^[-•*]\s*/, '• '), {
-              sz: 21,
-              bold: isConc,
-              color: isConc ? T.primaryDark : (isStep ? T.ink : T.body)
-            }),
-            { left: 260, before: 12, after: idx === lines.length - 1 ? 55 : 26, fill: T.softBg, leftBorder: T.primary }
+            _dkTextToWordRuns('• Tóm tắt: ', { bold: true, color: T.ink, sz: 21 }) +
+            _dkTextToWordRuns(s.summary, { sz: 21, color: T.body }),
+            { left: 260, before: 24, after: 36, fill: T.softBg, leftBorder: T.primary }
+          ));
+        }
+        if (s.formula) {
+          out.push(_dkWordPara(
+            _dkTextToWordRuns('• Công thức / Kiến thức áp dụng: ', { bold: true, color: T.primaryDark, sz: 21 }) +
+            _dkTextToWordRuns(s.formula, { sz: 21, color: T.ink }),
+            { left: 260, before: 24, after: 36, fill: T.softBg, leftBorder: T.primary }
+          ));
+        }
+        s.steps.forEach((st, idx) => {
+          const isMeta = /^(Giải thích|Thông tin|Bài hoàn chỉnh|Tạm dịch|Ghi chú):/i.test(st);
+          const prefix = isMeta ? '' : (s.steps.length > 1 ? `Bước ${idx + 1}: ` : 'Giải: ');
+          out.push(_dkWordPara(
+            (prefix ? _dkTextToWordRuns(prefix, { bold: true, color: T.primaryDark, sz: 21 }) : '') +
+            _dkTextToWordRuns(st, { sz: 21, color: T.body }),
+            { left: 260, before: 26, after: 38, fill: T.softBg, leftBorder: T.primary }
           ));
         });
+        s.tfItems.forEach((it) => {
+          out.push(_dkWordPara(
+            _dkTextToWordRuns(`${it.label}) ${it.isTrue ? 'Đúng' : 'Sai'}: `, { bold: true, color: it.isTrue ? T.ok : T.err, sz: 21 }) +
+            _dkTextToWordRuns(it.text, { sz: 21, color: T.body }),
+            { left: 260, before: 26, after: 36, fill: T.softBg, leftBorder: T.primary }
+          ));
+        });
+        if (s.conclusion) {
+          out.push(_dkWordPara(
+            _dkTextToWordRuns('⇒ Kết luận: ', { bold: true, color: T.primaryDark, sz: 21 }) +
+            _dkTextToWordRuns(s.conclusion, { bold: true, color: T.primaryDark, sz: 21 }),
+            { left: 260, before: 32, after: 85, fill: T.skySoft, leftBorder: T.primaryDark }
+          ));
+        }
         return out;
       }
 
@@ -8349,7 +8659,7 @@
               { left: 160, before: 35, after: 35 }
             ));
 
-            bodyParts.push(..._dkWordExplanationBlock(q.explanation));
+            bodyParts.push(..._dkWordExplanationBlock(q.explanation, q));
           }
         }
 
@@ -8525,14 +8835,21 @@
           const qColW = Math.floor(pairW * 0.45);
           const aColW = pairW - qColW;
           const rowsXml = [];
+          const hdrCells = [];
+          for (let c = 0; c < pairsPerRow; c++) {
+            hdrCells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns('Câu', { bold: true, sz: 20, color: 'FFFFFF' }), { align: 'center', before: 6, after: 6 }), { w: qColW, fill: T.primaryDark, borderColor: T.primary, pt: 55, pb: 55, pl: 40, pr: 40 }));
+            hdrCells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns('Đáp án', { bold: true, sz: 20, color: 'FFFFFF' }), { align: 'center', before: 6, after: 6 }), { w: aColW, fill: T.primaryDark, borderColor: T.primary, pt: 55, pb: 55, pl: 40, pr: 40 }));
+          }
+          rowsXml.push(`<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${hdrCells.join('')}</w:tr>`);
           for (let rIdx = 0; rIdx < g.items.length; rIdx += pairsPerRow) {
             const cells = [];
             for (let c = 0; c < pairsPerRow; c++) {
               const idx = rIdx + c;
               if (idx < g.items.length) {
                 const { q } = g.items[idx];
-                cells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns(`C${idx + 1}`, { bold: true, sz: 20, color: T.primaryDark }), { align: 'center', before: 8, after: 8 }), { w: qColW, fill: T.skySoft, borderColor: T.gridBorder, pt: 50, pb: 50, pl: 50, pr: 50 }));
-                cells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns(fmtKey(q), { bold: true, sz: 20, color: T.ok }), { align: 'center', before: 8, after: 8 }), { w: aColW, fill: 'FFFFFF', borderColor: T.gridBorder, pt: 50, pb: 50, pl: 50, pr: 50 }));
+                const isEvenRow = Math.floor(rIdx / pairsPerRow) % 2 === 1;
+                cells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns(`Câu ${idx + 1}`, { bold: true, sz: 20, color: T.primaryDark }), { align: 'center', before: 10, after: 10 }), { w: qColW, fill: isEvenRow ? 'E0F2FE' : T.skySoft, borderColor: T.gridBorder, pt: 65, pb: 65, pl: 50, pr: 50 }));
+                cells.push(_dkWordMakeCell(_dkWordPara(_dkTextToWordRuns(fmtKey(q), { bold: true, sz: 20, color: T.ok }), { align: 'center', before: 10, after: 10 }), { w: aColW, fill: isEvenRow ? T.softBg : 'FFFFFF', borderColor: T.gridBorder, pt: 65, pb: 65, pl: 50, pr: 50 }));
               } else {
                 cells.push(_dkWordMakeCell(_dkWordPara('', { before: 0, after: 0 }), { w: qColW, fill: T.softBg, borderColor: T.gridBorder, pt: 50, pb: 50, pl: 50, pr: 50 }));
                 cells.push(_dkWordMakeCell(_dkWordPara('', { before: 0, after: 0 }), { w: aColW, fill: T.softBg, borderColor: T.gridBorder, pt: 50, pb: 50, pl: 50, pr: 50 }));
@@ -8553,7 +8870,7 @@
               _dkTextToWordRuns(`Đáp án: ${fmtKey(q)}`, { bold: true, sz: 21, color: T.ok }),
               { before: 90, after: 25, keepNext: true }
             ));
-            bodyParts.push(..._dkWordExplanationBlock(expl));
+            bodyParts.push(..._dkWordExplanationBlock(expl, q));
           }
         }
 
@@ -8586,7 +8903,6 @@
           showToast('Không thể tải dữ liệu đề thi để xuất PDF.', 'warn');
           return;
         }
-        showToast('Đang tạo bản PDF đồng bộ với file Word...', 'info');
         const T = _DK_WORD_THEME;
         const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         const labels = ['a', 'b', 'c', 'd'];
@@ -8632,17 +8948,39 @@
           `;
         };
 
-        const renderPdfExplBlock = (expRaw) => {
-          const clean = String(expRaw || '').trim();
-          if (!clean) return '';
-          const lines = clean.replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
-          const rows = lines.map(line => {
-            const isConc = /^(?:[-•*]\s*)?(?:\*\*)?(?:Chọn đáp án|Đáp án đúng|Kết luận|Vậy\b)/i.test(line);
-            const isStep = /^(?:Bước\s+\d+|[a-d]\)\s*(?:Đúng|Sai))/i.test(line);
-            const cls = isConc ? 'dk-exp-conc' : (isStep ? 'dk-exp-step' : 'dk-exp-line');
-            return `<div class="${cls}">${renderRichMathHtml(line.replace(/^[-•*]\s*/, '• '))}</div>`;
-          }).join('');
-          return `<div class="dk-exp-box"><div class="dk-exp-title">Lời giải chi tiết:</div>${rows}</div>`;
+        const renderPdfExplBlock = (expRaw, q) => {
+          const s = _dkBuildStructuredSolution(expRaw, q);
+          if (s.isEmpty) return '';
+          const parts = [];
+          if (s.summary) {
+            parts.push(`<div class="dk-exp-sum"><span class="dk-exp-tag dk-tag-sum">Tóm tắt</span><span>${renderRichMathHtml(s.summary)}</span></div>`);
+          }
+          if (s.formula) {
+            parts.push(`<div class="dk-exp-frm"><span class="dk-exp-tag dk-tag-frm">Công thức</span><span>${renderRichMathHtml(s.formula)}</span></div>`);
+          }
+          if (s.steps.length) {
+            const stepLines = s.steps.map((st, idx) => {
+              const isMeta = /^(Giải thích|Thông tin|Bài hoàn chỉnh|Tạm dịch|Ghi chú):/i.test(st);
+              if (isMeta) {
+                const m = st.match(/^([^:]+):\s*([\s\S]*)$/);
+                return `<div class="dk-exp-line"><strong style="color:#0369a1">${esc(m[1])}:</strong> ${renderRichMathHtml(m[2])}</div>`;
+              }
+              const lbl = s.steps.length > 1 ? `Bước ${idx + 1}` : 'Lời giải';
+              return `<div class="dk-exp-line"><span class="dk-step-badge">${lbl}</span><span class="dk-step-body">${renderRichMathHtml(st)}</span></div>`;
+            }).join('');
+            parts.push(`<div class="dk-exp-steps">${stepLines}</div>`);
+          }
+          if (s.tfItems.length) {
+            const tfLines = s.tfItems.map((it) => {
+              const cls = it.isTrue ? 'dk-tf-ok' : 'dk-tf-err';
+              return `<div class="dk-tf-row ${cls}"><span class="dk-tf-badge">${it.label}) ${it.isTrue ? 'Đúng' : 'Sai'}</span><span class="dk-tf-txt">${renderRichMathHtml(it.text)}</span></div>`;
+            }).join('');
+            parts.push(`<div class="dk-exp-tf-list">${tfLines}</div>`);
+          }
+          if (s.conclusion) {
+            parts.push(`<div class="dk-exp-conc"><span class="dk-conc-lbl">Kết luận:</span> ${renderRichMathHtml(s.conclusion)}</div>`);
+          }
+          return `<div class="dk-exp-box">${parts.join('')}</div>`;
         };
 
         const fmtKey = (q) => {
@@ -8690,31 +9028,52 @@
 
         let ansBodyHtml = '';
         groups.forEach((g, gi) => {
-          ansBodyHtml += `<div class="dk-part-hdr">PHẦN ${roman[gi] || (gi + 1)}. ${esc(g.label.toUpperCase())}</div>`;
+          ansBodyHtml += `<div class="dk-part-hdr">PHẦN ${roman[gi] || (gi + 1)}. ${esc(g.label.toUpperCase())} (${g.items.length} câu)</div>`;
           const pairsPerRow = (g.type === 'tf' || g.type === 'essay') ? 2 : 5;
+          const qColPct = pairsPerRow === 2 ? '12%' : '8%';
+          const aColPct = pairsPerRow === 2 ? '38%' : '12%';
+          let colGroupHtml = '<colgroup>';
+          for (let c = 0; c < pairsPerRow; c++) {
+            colGroupHtml += `<col style="width:${qColPct}"/><col style="width:${aColPct}"/>`;
+          }
+          colGroupHtml += '</colgroup>';
+
           let rowsHtml = '';
           for (let rIdx = 0; rIdx < g.items.length; rIdx += pairsPerRow) {
+            const isAlt = Math.floor(rIdx / pairsPerRow) % 2 === 1;
             let cells = '';
             for (let c = 0; c < pairsPerRow; c++) {
               const idx = rIdx + c;
               if (idx < g.items.length) {
                 const { q } = g.items[idx];
-                cells += `<td class="dk-ak-q">C${idx + 1}</td><td class="dk-ak-a">${esc(fmtKey(q))}</td>`;
+                cells += `<td class="dk-ak-q${isAlt ? ' dk-ak-q-alt' : ''}">Câu ${idx + 1}</td><td class="dk-ak-a${isAlt ? ' dk-ak-a-alt' : ''}">${esc(fmtKey(q))}</td>`;
               } else {
                 cells += `<td class="dk-ak-empty"></td><td class="dk-ak-empty"></td>`;
               }
             }
             rowsHtml += `<tr>${cells}</tr>`;
           }
-          ansBodyHtml += `<table class="dk-ak-tbl"><tbody>${rowsHtml}</tbody></table>`;
+          let akHdrHtml = '<tr>';
+          for (let c = 0; c < pairsPerRow; c++) {
+            akHdrHtml += '<th class="dk-ak-th-q">Câu</th><th class="dk-ak-th-a">Đáp án</th>';
+          }
+          akHdrHtml += '</tr>';
+          ansBodyHtml += `<table class="dk-ak-tbl">${colGroupHtml}<thead>${akHdrHtml}</thead><tbody>${rowsHtml}</tbody></table>`;
 
+          const hasAnyExpl = g.items.some(({ q }) => String(q.explanation || '').trim());
+          if (hasAnyExpl) {
+            ansBodyHtml += `<div class="dk-sol-subhdr">Hướng dẫn giải chi tiết — Phần ${roman[gi] || (gi + 1)}</div>`;
+          }
           g.items.forEach(({ q }, qi) => {
             const expl = String(q.explanation || '').trim();
             if (!expl) return;
             ansBodyHtml += `
               <div class="dk-sol-item">
-                <div class="dk-sol-hdr"><span class="dk-q-num">Câu ${qi + 1}.</span> <span class="dk-sol-ans">Đáp án: ${esc(fmtKey(q))}</span></div>
-                ${renderPdfExplBlock(expl)}
+                <div class="dk-sol-hdr">
+                  <span class="dk-sol-qbadge">Câu ${qi + 1}</span>
+                  <span class="dk-sol-ans-pill">Đáp án: ${esc(fmtKey(q))}</span>
+                </div>
+                ${renderPdfExplBlock(expl, q)}
               </div>
             `;
           });
@@ -8770,47 +9129,166 @@
     border-bottom: 1.5px solid #${T.skyBorder}; padding-bottom: 3px;
     margin: 12px 0 7px; page-break-after: avoid;
   }
-  .dk-q-block { margin-bottom: 9px; page-break-inside: avoid; }
+  .dk-q-block { margin-bottom: 13px; padding-bottom: 4px; page-break-inside: avoid; line-height: 1.5; }
   .dk-q-stem { color: #${T.ink}; white-space: pre-line; }
   .dk-q-num { font-weight: 700; color: #${T.primaryDark}; }
-  .dk-q-text table { margin: 6px 0; border-collapse: collapse; width: 100%; font-size: 10.5pt; }
-  .dk-q-text th, .dk-q-text td { border: 1px solid #${T.gridBorder}; padding: 4px 7px; text-align: center; }
+  .dk-q-text table { margin: 7px 0; border-collapse: collapse; width: 100%; font-size: 10.5pt; }
+  .dk-q-text th, .dk-q-text td { border: 1px solid #${T.gridBorder}; padding: 5px 7px; text-align: center; }
   .dk-q-text th { background: #${T.skyTint}; color: #${T.primaryDark}; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .dk-q-img { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; margin: 8px auto; }
+  .dk-q-img { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; margin: 9px auto; }
   .dk-q-img img { display: block; margin: 0 auto; max-height: 230px; max-width: 92%; object-fit: contain; }
-  .dk-opts { margin: 4px 0 0 18px; }
-  .dk-opts-cols-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 10px; }
-  .dk-opts-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+  .dk-opts { margin: 6px 0 2px 14px; }
+  .dk-opts-cols-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px 12px; }
+  .dk-opts-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
   .dk-opts-cols-1 { display: block; }
-  .dk-opt { margin: 2px 0; color: #${T.body}; min-width: 0; }
+  .dk-opt { margin: 3px 0; color: #${T.body}; min-width: 0; line-height: 1.46; }
   .dk-opt-lbl { font-weight: 700; color: #${T.ink}; }
-  .dk-short-ans { margin: 4px 0 4px 18px; font-style: italic; font-size: 10.5pt; color: #${T.subtle}; }
-  .dk-code-tbl { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 10pt; }
-  .dk-code-tbl th { background: #${T.skyTint}; color: #${T.primaryDark}; border: 1px solid #${T.skyBorder}; padding: 4px 8px; text-align: center; }
+  .dk-short-ans { margin: 6px 0 4px 16px; font-style: italic; font-size: 10.5pt; color: #${T.subtle}; }
+  .dk-code-tbl { width: 100%; border-collapse: collapse; margin: 7px 0; font-size: 10pt; }
+  .dk-code-tbl th { background: #${T.skyTint}; color: #${T.primaryDark}; border: 1px solid #${T.skyBorder}; padding: 5px 8px; text-align: center; }
   .dk-code-tbl td { width: 50%; vertical-align: top; background: #${T.softBg}; border: 1px solid #${T.gridBorder}; padding: 6px 8px; }
   .dk-code-pre { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; margin: 0; white-space: pre-wrap; word-break: break-word; color: #${T.ink}; }
-  .dk-after-text { margin: 4px 0 6px 14px; color: #${T.ink}; }
-  .dk-end-mark { text-align: center; font-weight: 700; color: #${T.muted}; margin: 16px 0 10px; font-size: 11pt; }
+  .dk-after-text { margin: 5px 0 6px 14px; color: #${T.ink}; }
+  .dk-end-mark { text-align: center; font-weight: 700; color: #${T.muted}; margin: 18px 0 12px; font-size: 11pt; letter-spacing: 0.6px; }
   .dk-page-break { page-break-before: always; break-before: page; }
 
-  .dk-ak-tbl { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; }
-  .dk-ak-tbl td { border: 1px solid #${T.gridBorder}; padding: 4px 6px; text-align: center; }
-  .dk-ak-q { background: #${T.skySoft}; color: #${T.primaryDark}; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .dk-ak-a { background: #fff; color: #${T.ok}; font-weight: 700; }
-  .dk-ak-empty { background: #${T.softBg}; }
+  /* Professional Result-Style Answer Key Table */
+  .dk-ak-tbl { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 10pt; border: 1.5px solid #0284c7; }
+  .dk-ak-tbl th { background: #0369a1; color: #ffffff; padding: 6px 6px; border: 1px solid #0284c7; text-align: center; font-weight: 700; font-size: 9.5pt; letter-spacing: 0.2px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .dk-ak-tbl td { border: 1px solid #cbd5e1; padding: 6px 6px; text-align: center; vertical-align: middle; line-height: 1.35; }
+  .dk-ak-q { background: #f0f9ff; color: #0369a1; font-weight: 700; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .dk-ak-q-alt { background: #e0f2fe; }
+  .dk-ak-a { background: #ffffff; color: #047857; font-weight: 700; font-family: "Consolas", "Times New Roman", serif; }
+  .dk-ak-a-alt { background: #f8fafc; }
+  .dk-ak-empty { background: #f1f5f9; }
 
-  .dk-sol-item { margin-bottom: 8px; page-break-inside: avoid; }
-  .dk-sol-hdr { margin-bottom: 3px; font-size: 11pt; }
-  .dk-sol-ans { font-weight: 700; color: #${T.ok}; }
-  .dk-exp-box {
-    background: #${T.softBg}; border-left: 3px solid #${T.primary}; padding: 6px 10px;
-    font-size: 10.5pt; margin-left: 8px;
+  /* Clean Spaced Pedagogical Solution Cards */
+  .dk-sol-subhdr { font-size: 10.5pt; font-weight: 700; color: #0b1b3f; margin: 10px 0 8px; padding-left: 8px; border-left: 3.5px solid #0284c7; }
+  .dk-sol-item {
+    margin: 0 0 14px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    overflow: hidden;
+    page-break-inside: avoid;
+  }
+  .dk-sol-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 11px;
+    background: #f0f9ff;
+    border-bottom: 1px solid #bae6fd;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  .dk-exp-title { font-weight: 700; color: #${T.primaryDark}; margin-bottom: 2px; }
-  .dk-exp-conc { font-weight: 700; color: #${T.primaryDark}; margin: 2px 0; }
-  .dk-exp-step { color: #${T.ink}; margin: 2px 0; }
-  .dk-exp-line { color: #${T.body}; margin: 2px 0; }
+  .dk-sol-qbadge {
+    display: inline-block;
+    background: #0b1b3f;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 10pt;
+    padding: 2px 9px;
+    border-radius: 4px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-sol-ans-pill {
+    display: inline-block;
+    background: #dcfce7;
+    color: #047857;
+    border: 1px solid #86efac;
+    font-weight: 700;
+    font-size: 10pt;
+    padding: 2px 9px;
+    border-radius: 4px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-exp-box {
+    padding: 10px 12px 11px;
+    font-size: 10.8pt;
+    line-height: 1.58;
+    color: #1e293b;
+    background: #ffffff;
+  }
+  .dk-exp-sum {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 6px 9px;
+    margin-bottom: 7px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-exp-frm {
+    background: #eef2ff;
+    border-left: 3px solid #4f46e5;
+    border-radius: 0 4px 4px 0;
+    padding: 6px 9px;
+    margin-bottom: 8px;
+    color: #1e1b4b;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-exp-tag {
+    display: inline-block;
+    font-size: 8.8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-right: 6px;
+    letter-spacing: 0.2px;
+  }
+  .dk-tag-sum { background: #e2e8f0; color: #0f172a; }
+  .dk-tag-frm { background: #4f46e5; color: #ffffff; }
+  .dk-exp-steps { margin: 4px 0 6px; }
+  .dk-exp-line {
+    margin: 0 0 7px 0;
+    padding-left: 2px;
+    color: #1e293b;
+  }
+  .dk-exp-line:last-child { margin-bottom: 0; }
+  .dk-step-badge {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 700;
+    font-size: 9.2pt;
+    padding: 1px 7px;
+    border-radius: 3px;
+    margin-right: 6px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-step-body { color: #1e293b; }
+  .dk-exp-tf-list { margin: 6px 0; }
+  .dk-tf-row {
+    padding: 5px 8px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    line-height: 1.52;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-tf-row:last-child { margin-bottom: 0; }
+  .dk-tf-ok { background: #ecfdf5; border-left: 3px solid #059669; }
+  .dk-tf-err { background: #fff1f2; border-left: 3px solid #e11d48; }
+  .dk-tf-badge {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 9.3pt;
+    margin-right: 6px;
+  }
+  .dk-tf-ok .dk-tf-badge { color: #047857; }
+  .dk-tf-err .dk-tf-badge { color: #be123c; }
+  .dk-exp-conc {
+    margin-top: 9px;
+    padding: 6px 10px;
+    background: #f0f9ff;
+    border-top: 1px dashed #7dd3fc;
+    border-left: 3.5px solid #0284c7;
+    border-radius: 0 4px 4px 0;
+    font-weight: 700;
+    color: #0c4a6e;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .dk-conc-lbl { color: #0369a1; text-transform: uppercase; font-size: 9.2pt; margin-right: 4px; }
   .dk-footer { margin-top: 14px; border-top: 1px solid #${T.gridBorder}; padding-top: 5px; font-size: 9pt; color: #${T.muted}; display: flex; justify-content: space-between; }
   @media print {
     body { padding: 0; }
@@ -9014,7 +9492,7 @@
             const q = b.q;
             const st = b.res.status;
             const statusTxt = st === 'correct' ? 'Đúng trọn điểm' : (st === 'partial' ? 'Đúng một phần' : (st === 'pending' ? 'Chờ GV chấm' : 'Chưa chính xác'));
-            const expHtml = q.explanation ? `<div class="sol-note"><strong>Lời giải chi tiết:</strong> ${renderRichMathHtml(q.explanation).replace(/\n/g, '<br/>')}</div>` : '';
+            const expHtml = q.explanation ? `<div class="sol-note"><strong>Hướng dẫn giải chi tiết:</strong>${renderFormattedExplanation(q.explanation, q)}</div>` : '';
             return `
               <div class="sol-card">
                 <div class="sol-head">
@@ -9054,7 +9532,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js" crossorigin="anonymous"><\/script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],ignoredTags:['script','noscript','style','textarea','pre','code'],throwOnError:false});"><\/script>
 <style>
-  @page { size: A4 portrait; margin: 0 !important; }
+  @page { size: A4 portrait; margin: 10mm 12mm !important; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 0; background: #eef4fa; color: #0f172a; font-family: "Times New Roman", Cambria, Georgia, serif; font-size: 12pt; line-height: 1.45; }
   .toolbar { position: sticky; top: 0; z-index: 50; background: #0B1B3F; color: #fff; padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-family: system-ui, sans-serif; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
@@ -9063,7 +9541,9 @@
   .toolbar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; }
   .btn-print { padding: 7px 16px; border-radius: 999px; border: none; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; }
   .sheet-wrap { max-width: 210mm; min-height: 297mm; margin: 18px auto 32px; background: #fff; padding: 12mm 15mm 14mm; box-shadow: 0 10px 35px rgba(15,23,42,0.12); border-radius: 6px; }
-  table.print-layout { width: 100%; border-collapse: collapse; }
+  table.print-layout { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .info-row { flex-wrap: wrap; }
+  .mono { word-break: break-all; }
   table.print-layout thead { display: table-header-group; }
   table.print-layout tfoot { display: table-footer-group; }
   .run-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 5px; margin-bottom: 12px; border-bottom: 3px double #0B1B3F; font-size: 10pt; color: #0369A1; font-weight: 700; }
@@ -9115,12 +9595,17 @@
   .sign-col { width: 42%; }
   .sign-space { height: 52px; }
   @media print {
-    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; overflow-x: hidden !important; }
     .toolbar { display: none !important; }
-    .sheet-wrap { margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; max-width: none !important; min-height: auto !important; }
-    table.print-layout > thead > tr > td { padding: 10mm 14mm 0 14mm !important; }
-    table.print-layout > tbody > tr > td { padding: 0 14mm !important; }
-    table.print-layout > tfoot > tr > td { padding: 0 14mm 10mm 14mm !important; }
+    .sheet-wrap { margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+    table.print-layout { width: 100% !important; max-width: 100% !important; table-layout: fixed !important; }
+    table.print-layout > thead > tr > td,
+    table.print-layout > tbody > tr > td,
+    table.print-layout > tfoot > tr > td { padding: 0 !important; max-width: 100% !important; overflow-wrap: break-word !important; }
+    table.res-tbl { width: 100% !important; max-width: 100% !important; table-layout: fixed !important; }
+    table.res-tbl th, table.res-tbl td { word-wrap: break-word !important; overflow-wrap: break-word !important; }
+    img { max-width: 100% !important; height: auto !important; }
+    pre, code { white-space: pre-wrap !important; word-break: break-word !important; }
   }
 </style>
 </head>
@@ -9327,7 +9812,7 @@
               ${q.codeTable.afterText ? `<div class="q-after">${esc(q.codeTable.afterText).replace(/\n/g, '<br/>')}</div>` : ''}
             ` : '';
             const imgHtml = q.image ? `<div class="q-img-wrap"><img src="${q.image}" alt="Hình câu hỏi" /></div>` : '';
-            const solHtml = q.explanation ? `<div class="sol-box"><div class="sol-box-title">Lời giải chi tiết:</div><div>${renderRichMathHtml(q.explanation).replace(/\n/g, '<br/>')}</div></div>` : '';
+            const solHtml = q.explanation ? `<div class="sol-box"><div class="sol-box-title">Hướng dẫn giải chi tiết:</div><div>${renderFormattedExplanation(q.explanation, q)}</div></div>` : '';
             return `<div class="q-block"><div class="q-stem"><span class="q-label">Câu ${qNum}.</span> ${renderRichMathHtml(q.text)}</div>${codeTblHtml}${imgHtml}${detail}${solHtml}</div>`;
           }).join('');
 
@@ -9475,7 +9960,9 @@
     box-shadow: 0 10px 35px rgba(15, 23, 42, 0.12);
     border-radius: 6px;
   }
-  table.print-layout { width: 100%; border-collapse: collapse; }
+  table.print-layout { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+  img { max-width: 100%; height: auto; }
+  pre, code { white-space: pre-wrap !important; word-break: break-word !important; }
   table.print-layout thead { display: table-header-group; }
   table.print-layout tfoot { display: table-footer-group; }
 
@@ -10317,7 +10804,7 @@
   body { margin: 0; padding: 14px; background: #eef4fa; color: #0f172a; font-family: "Times New Roman", Georgia, serif; font-size: 12pt; line-height: 1.45; }
   .exam-variant { max-width: 210mm; margin: 0 auto 20px; background: #fff; padding: 14mm 15mm; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
   .page-break { page-break-before: always; break-before: page; }
-  @media print { body { background: #fff; padding: 0; } .exam-variant { box-shadow: none; margin: 0; padding: 0; max-width: none; } }
+  @media print { html, body { background: #fff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; overflow-x: hidden !important; } .exam-variant { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; } img { max-width: 100% !important; height: auto !important; } }
   .mast { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1.5px solid #0b1b3f; padding-bottom: 8px; margin-bottom: 12px; }
   .mast-left { width: 38%; text-align: center; }
   .mast-right { width: 62%; text-align: center; }
@@ -10341,7 +10828,7 @@
   .code-cmp-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0; border: 1px solid #0284C7; }
   .code-cmp-tbl th { background: #e0f2fe; color: #0369A1; font-size: 10pt; padding: 4px; border: 1px solid #0284C7; }
   .code-cmp-tbl td { vertical-align: top; padding: 5px 6px; border: 1px solid #94a3b8; background: #f8fafc; overflow: hidden; }
-  .code-cmp-tbl pre { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; line-height: 1.4; white-space: pre !important; word-break: normal !important; }
+  .code-cmp-tbl pre { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; line-height: 1.4; white-space: pre-wrap !important; word-break: break-word !important; }
   .end-mark { text-align: center; font-weight: 800; margin-top: 14px; font-size: 11pt; }
   .ak-banner { text-align: center; border: 1.5px solid #0b1b3f; background: #f0f7ff; padding: 8px; margin-bottom: 12px; border-radius: 6px; }
   .ak-banner-title { font-weight: 800; font-size: 12.5pt; color: #0b1b3f; }
@@ -13470,6 +13957,8 @@
                         <div class="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span>Nộp lúc: ${esc(h.date)}</span>
                           ${h.elapsedSec ? `<span>· Thời gian: ${formatTime(h.elapsedSec)}</span>` : ''}
+                          ${typeof h.correctCount === 'number' ? `<span class="text-emerald-700 dark:text-emerald-300 font-bold">· Đúng ${h.correctCount}</span>` : ''}
+                          ${typeof h.wrongCount === 'number' ? `<span class="text-rose-600 dark:text-rose-400 font-bold">· Sai ${h.wrongCount + (h.partialCount || 0)}</span>` : ''}
                         </div>
                       </div>
 
@@ -13478,7 +13967,10 @@
                           <div class="text-xl sm:text-2xl font-mono font-extrabold ${scoreColor}">${s10}<span class="text-xs text-slate-400 font-semibold">/10</span></div>
                           <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">${earned} / ${maxPts}đ</div>
                         </div>
-                        ${examExists ? `<button type="button" data-retake-hist="${esc(h.examId)}" class="retake-hist-btn px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 border border-sky-200 dark:border-slate-700 text-sky-800 dark:text-sky-300 text-xs font-bold transition-colors">Làm lại</button>` : ''}
+                        <div class="flex items-center gap-1.5">
+                          ${examExists ? `<button type="button" data-review-hist="${esc(h.id)}" class="review-hist-btn px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition-colors">Xem lại bài</button>` : ''}
+                          ${examExists ? `<button type="button" data-retake-hist="${esc(h.examId)}" class="retake-hist-btn px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 border border-sky-200 dark:border-slate-700 text-sky-800 dark:text-sky-300 text-xs font-bold transition-colors">Làm lại</button>` : ''}
+                        </div>
                       </div>
                     </article>
                   `;
@@ -13498,6 +13990,65 @@
         root.querySelectorAll('.retake-hist-btn').forEach(btn => btn.addEventListener('click', () => {
           startExam(btn.dataset.retakeHist, 'exam');
         }));
+        root.querySelectorAll('.review-hist-btn').forEach(btn => btn.addEventListener('click', () => {
+          openHistoryResultReview(btn.dataset.reviewHist);
+        }));
+      }
+
+      async function openHistoryResultReview(histId) {
+        const h = state.history.find(x => String(x.id) === String(histId));
+        if (!h) { showToast('Không tìm thấy bài thi trong lịch sử.', 'error'); return; }
+        const ex = await ensureExamLoaded(h.examId);
+        if (!ex || !Array.isArray(ex.questions) || !ex.questions.length) {
+          showToast('Không thể tải dữ liệu đề thi để xem lại.', 'warn');
+          return;
+        }
+        const savedAns = h.answers || {};
+        const hasSavedAns = !!(h.answers && Object.keys(h.answers).length > 0);
+        const bp = getExamBlueprint(ex.term || 'thpt', ex.subject || 'toan');
+        const activeTinTrack = h.tinTrack || '';
+        const breakdown = [];
+        ex.questions.forEach((q) => {
+          if (activeTinTrack && q.type === 'tf' && q.track && q.track !== 'chung' && q.track !== activeTinTrack) return;
+          const uAns = savedAns[q.id];
+          const res = calcQuestionScore(q, uAns, ex.term || 'thpt', ex.subject || 'toan');
+          breakdown.push({ q, userAns: uAns, res });
+        });
+        state.lastResult = {
+          submissionId: h.id,
+          exam: ex,
+          mode: h.mode || 'exam',
+          score10: Number(h.score10 || 0),
+          rawScore10: Number(h.score10 || 0),
+          scaleMax: h.scaleMax || 10,
+          scaledScore: h.scaledScore || h.score10 || 0,
+          scaleLabel: bp.scaleLabel || 'Thang 10 điểm',
+          ruleText: bp.ruleText || '',
+          totalEarned: Number(h.totalEarned || 0),
+          rawTotalEarned: Number(h.totalEarned || 0),
+          totalMax: Number(h.totalMax || 10),
+          autoEarned: Number(h.autoEarned || h.totalEarned || 0),
+          autoMax: Number(h.autoMax || h.totalMax || 10),
+          essayMax: Number(h.essayMax || 0),
+          hasEssayPending: !!h.hasEssayPending,
+          essayGraded: !!h.essayGraded,
+          penaltyRate: Number(h.penaltyRate || 0),
+          violationCount: Number(h.violationCount || 0),
+          violationLogs: [],
+          elapsedSec: Number(h.elapsedSec || 0),
+          tabSwitches: Number(h.violationCount || 0),
+          breakdown,
+          tinTrack: activeTinTrack,
+          addedMistakes: 0,
+          clearedMistakes: 0
+        };
+        if (!hasSavedAns) {
+          showToast('Bài làm cũ chưa lưu chi tiết lựa chọn — đang hiển thị đáp án & lời giải chuẩn của đề.', 'info');
+        }
+        state.view = 'result';
+        updateHeaderUI();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
       // =========================================================

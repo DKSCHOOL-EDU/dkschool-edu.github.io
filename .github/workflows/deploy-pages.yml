@@ -1,4 +1,4 @@
-name: Deploy DKSCHOOL to GitHub Pages (Static Tailwind CSS Build)
+name: Deploy DKSCHOOL to GitHub Pages (Rust/WASM + Static Tailwind CSS)
 
 on:
   push:
@@ -18,30 +18,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup Rust & wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - name: Compile Rust Core to WebAssembly
+        run: |
+          cd rust-core
+          wasm-pack build --target web --release --out-dir ../wasm
+          rm -f ../wasm/.gitignore ../wasm/package.json ../wasm/README.md
+
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Compile Static Tailwind CSS (Zero Runtime CDN)
+
+      - name: Compile Static Tailwind CSS & Assemble _site
         run: |
           mkdir -p _site
-          cp -r index.html 404.html app.js sw.js manifest.webmanifest offline-fallback.css google-sheets-webhook.gs robots.txt sitemap.xml .nojekyll exams icons _site/
-          printf "@tailwind base;
-@tailwind components;
-@tailwind utilities;
-" > _tw_in.css
+          cp -r index.html 404.html app.js sw.js manifest.webmanifest offline-fallback.css google-sheets-webhook.gs robots.txt sitemap.xml .nojekyll exams icons wasm _site/
+          printf "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" > _tw_in.css
           npx --yes tailwindcss@3.4.17 -c ./tailwind.config.js -i _tw_in.css -o _site/tailwind.min.css --minify
-          node -e "
-            const fs = require('fs');
-            for (const f of ['_site/index.html', '_site/404.html']) {
-              let h = fs.readFileSync(f, 'utf8');
-              h = h.replace('<script src="https://cdn.tailwindcss.com/3.4.17"></script>', '<link rel="stylesheet" href="tailwind.min.css" />');
-              h = h.replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/, '');
-              fs.writeFileSync(f, h);
-            }
-            let sw = fs.readFileSync('_site/sw.js', 'utf8');
-            sw = sw.replace("'./offline-fallback.css',", "'./offline-fallback.css',\n  './tailwind.min.css',");
-            fs.writeFileSync('_site/sw.js', sw);
-          "
+          node << 'EOF'
+          const fs = require('fs');
+          for (const f of ['_site/index.html', '_site/404.html']) {
+            let h = fs.readFileSync(f, 'utf8');
+            h = h.replace('<script src="https://cdn.tailwindcss.com/3.4.17"></script>', '<link rel="stylesheet" href="tailwind.min.css" />');
+            h = h.replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/, '');
+            fs.writeFileSync(f, h);
+          }
+          let sw = fs.readFileSync('_site/sw.js', 'utf8');
+          sw = sw.replace("'./offline-fallback.css',", "'./offline-fallback.css',\n  './tailwind.min.css',\n  './wasm/dkschool_core.js',\n  './wasm/dkschool_core_bg.wasm',");
+          fs.writeFileSync('_site/sw.js', sw);
+          EOF
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
