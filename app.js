@@ -3931,20 +3931,20 @@
                       const parts = getExamPartSummary(ex);
                       const prevAttempt = state.history.find(h => h.examId === ex.id && (!state.user || !h.userId || h.userId === state.user.id));
                       return `
-                      <article class="bg-white dark:bg-slate-900 rounded-[24px] p-4 sm:p-5 border border-sky-100/90 dark:border-slate-800 shadow-sm hover:shadow-lg hover:shadow-sky-900/5 hover:border-sky-300 dark:hover:border-sky-700 lg:hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4">
-                        <div class="flex items-start gap-3.5">
-                          <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      <article class="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-[24px] p-3.5 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-sky-300 dark:hover:border-sky-700 lg:hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3.5 min-w-0">
+                        <div class="flex items-start gap-3 min-w-0">
+                          <div class="hidden sm:flex w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-400 items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                           </div>
                           <div class="min-w-0 flex-1 space-y-2">
                             <div class="flex items-start justify-between gap-2">
-                              <h3 class="font-extrabold text-[15px] sm:text-base text-slate-900 dark:text-white leading-snug">${esc(ex.title)}</h3>
-                              <div class="flex items-center gap-1.5 shrink-0 mt-0.5">
-                                <button type="button" data-switch-code-exam="${ex.id}" title="Đổi mã đề (101–104) để thi hoặc in PDF" class="switch-code-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors">Đổi mã đề</button>
-                                ${(canAccessAdmin() || canAccessTeacher()) ? `<button type="button" data-multi-print-exam="${ex.id}" title="Xuất & in trộn 4 mã đề A4 (101–104) kèm bảng đáp án" class="multi-print-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">Trộn 4 mã đề</button>` : ''}
-                                <button type="button" data-share-exam="${ex.id}" title="Sao chép link trực tiếp vào đề này" class="share-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-50 dark:bg-slate-800 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-slate-700 transition-colors">Chia sẻ</button>
-                                <button type="button" data-bookmark="${ex.id}" title="Lưu đề thi" class="bookmark-btn text-base leading-none ${isSaved ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">${isSaved ? '★' : '☆'}</button>
-                              </div>
+                              <h3 class="font-bold text-[14.5px] sm:text-base text-slate-900 dark:text-white leading-snug break-words">${esc(ex.title)}</h3>
+                              <button type="button" data-bookmark="${ex.id}" title="Lưu đề thi" class="bookmark-btn shrink-0 p-1 -mt-0.5 -mr-1 text-lg leading-none ${isSaved ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">${isSaved ? '★' : '☆'}</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <button type="button" data-switch-code-exam="${ex.id}" title="Đổi mã đề (101–104) để thi hoặc in PDF" class="switch-code-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100 transition-colors">Đổi mã đề</button>
+                              ${(canAccessAdmin() || canAccessTeacher()) ? `<button type="button" data-multi-print-exam="${ex.id}" title="Xuất & in trộn 4 mã đề A4 (101–104) kèm bảng đáp án" class="multi-print-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 hover:bg-indigo-100 transition-colors">Trộn 4 mã đề</button>` : ''}
+                              <button type="button" data-share-exam="${ex.id}" title="Sao chép link trực tiếp vào đề này" class="share-exam-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 hover:bg-slate-200/70 transition-colors">Chia sẻ</button>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
                               <span class="inline-flex items-center gap-1.5 font-medium">
@@ -3968,7 +3968,7 @@
                         </div>
 
                         <div class="space-y-2">
-                          <button type="button" data-start-exam="${ex.id}" data-mode="exam" class="start-exam-btn w-full py-2.5 px-5 rounded-2xl bg-gradient-to-r from-sky-600 via-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-600 text-white text-sm font-extrabold shadow-md shadow-sky-600/25 hover:shadow-lg hover:shadow-sky-600/30 inline-flex items-center justify-center gap-2 transition-all">
+                          <button type="button" data-start-exam="${ex.id}" data-mode="exam" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-sm font-bold shadow-sm inline-flex items-center justify-center gap-2 transition-colors">
                             <span>Vào thi</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                           </button>
@@ -5230,9 +5230,9 @@
               ${renderCodeTableHtml(item)}
 
               ${item.image ? `
-                <div class="flex justify-center">
-                  <button type="button" data-zoom-img="${item.image}" class="zoom-img-btn mx-auto block max-w-full rounded-2xl overflow-hidden border border-sky-100 dark:border-slate-700 bg-white p-3 hover:border-sky-400 transition-colors text-center shadow-sm">
-                    <img src="${item.image}" alt="Hình minh họa câu ${idx + 1}" class="max-h-72 max-w-full h-auto mx-auto object-contain rounded-lg" />
+                <div class="w-full flex justify-center items-center my-2">
+                  <button type="button" data-zoom-img="${item.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-2xl overflow-hidden border border-slate-200/90 dark:border-slate-700 bg-white p-3 hover:border-sky-400 transition-colors text-center shadow-sm">
+                    <img src="${item.image}" alt="Hình minh họa câu ${idx + 1}" class="max-h-72 max-w-full h-auto mx-auto block object-contain rounded-lg" />
                     <span class="block text-center text-[11px] font-semibold text-sky-700 mt-2">Chạm vào hình để phóng to</span>
                   </button>
                 </div>
@@ -6243,7 +6243,7 @@
                     <div class="flex items-center gap-2"><span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-knavy text-white">Câu ${idx + 1}</span><span class="text-xs font-bold px-2.5 py-1 rounded-lg ${badge}">${ptsBadge}</span></div>
                     <span class="text-xs text-slate-600 dark:text-slate-300">${esc(item.q.topic || '')}</span>
                   </div>
-                  <p class="text-sm sm:text-base font-medium whitespace-pre-line">${renderRichMathHtml(item.q.text)}</p>${renderCodeTableHtml(item.q)}${item.q.image ? `<img src="${item.q.image}" alt="Hình câu hỏi" class="mx-auto block my-2 max-h-60 max-w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2 object-contain shadow-sm" />` : ''}
+                  <p class="text-sm sm:text-base font-medium whitespace-pre-line">${renderRichMathHtml(item.q.text)}</p>${renderCodeTableHtml(item.q)}${item.q.image ? `<div class="w-full flex justify-center items-center my-2.5"><button type="button" data-zoom-img="${item.q.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 hover:border-sky-400 transition-colors shadow-sm"><img src="${item.q.image}" alt="Hình câu hỏi" class="mx-auto block max-h-60 max-w-full h-auto object-contain rounded-lg" /></button></div>` : ''}
                   <div class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3.5 space-y-1.5">${renderSolutionComparison(item.q, item.userAns)}</div>
                   <div class="text-xs sm:text-sm p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900 space-y-2">
                     <div><div class="flex items-center gap-1.5 mb-1"><span class="w-1.5 h-4 rounded-full bg-sky-600"></span><strong class="text-kskyDark dark:text-ksky text-xs uppercase tracking-wide">Lời giải chi tiết</strong></div><div class="dk-solution-body">${renderFormattedExplanation(item.q.explanation || ((item.q.explanationImage || item.q.explanationFile) ? 'Xem tệp/ảnh lời giải đính kèm bên dưới.' : 'Chưa cập nhật.'), item.q)}</div></div>
@@ -6451,8 +6451,8 @@
 
                     <p class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">${renderRichMathHtml(m.text)}</p>
                     ${m.image ? `
-                      <div class="flex justify-center pt-1">
-                        <button type="button" data-zoom-img="${m.image}" class="zoom-img-btn rounded-xl border border-sky-200 dark:border-slate-700 bg-white p-2 hover:border-sky-400">
+                      <div class="w-full flex justify-center items-center pt-1">
+                        <button type="button" data-zoom-img="${m.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 hover:border-sky-400 shadow-sm">
                           <img src="${m.image}" alt="Hình câu hỏi" class="mx-auto block max-h-52 max-w-full h-auto object-contain rounded-lg" />
                         </button>
                       </div>
@@ -7674,12 +7674,14 @@
 
       function _dkWordImagePara(rId, wPx, hPx, imgId) {
         const maxIn = 4.6;
+        const maxHIn = 3.4;
         const dpi = 96;
         let wIn = wPx / dpi, hIn = hPx / dpi;
         if (wIn > maxIn) { hIn = hIn * (maxIn / wIn); wIn = maxIn; }
+        if (hIn > maxHIn) { wIn = wIn * (maxHIn / hIn); hIn = maxHIn; }
         const cx = Math.round(wIn * 914400);
         const cy = Math.round(hIn * 914400);
-        return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="100"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${imgId}" name="Picture ${imgId}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${imgId}" name="img${imgId}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+        return `<w:p><w:pPr><w:jc w:val="center"/><w:ind w:left="0" w:right="0" w:firstLine="0"/><w:spacing w:before="80" w:after="110"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${imgId}" name="Picture ${imgId}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${imgId}" name="img${imgId}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       }
 
       // === DKSCHOOL Unified Word (.docx) Design System (Synchronized across PhieuKetQua & DeThi) ===
@@ -8008,6 +8010,107 @@
         return _dkBuildZipBytes(zipEntries);
       }
 
+
+      function _dkEstimateOptionVisualLen(opt) {
+        let s = String(opt || '').trim();
+        if (!s) return 0;
+        if (s.startsWith('data:image/')) return 999;
+        // Estimate visual width of LaTeX formulas realistically
+        s = s.replace(/\\(?:text|mathrm|textbf|mathbf|operatorname)\{([^}]*)\}/g, '$1');
+        s = s.replace(/\\(?:d|t)?frac\{([^}]*)\}\{([^}]*)\}/g, (_, a, b) => ' '.repeat(Math.max(a.length, b.length) + 1));
+        s = s.replace(/\\(?:left|right|displaystyle|textstyle|vec|overrightarrow|overline|bar|hat|widehat)\b/g, '');
+        s = s.replace(/\\(?:sqrt|cdot|times|pm|le|ge|leq|geq|ne|neq|approx|infty|alpha|beta|gamma|delta|Delta|theta|lambda|mu|pi|rho|sigma|varphi|phi|Phi|omega|Omega|circ|to|rightarrow|Leftrightarrow|Rightarrow)\b/g, 'x');
+        s = s.replace(/[\${}^_\\]/g, '');
+        s = s.replace(/\s+/g, ' ').trim();
+        return s.length;
+      }
+
+      function _dkCalcMcqCols(options) {
+        if (!Array.isArray(options) || options.length !== 4) return 1;
+        const allImg = options.every(o => String(o || '').startsWith('data:image/'));
+        const anyImg = options.some(o => String(o || '').startsWith('data:image/'));
+        if (allImg) return 2;
+        if (anyImg) return 1;
+        if (options.some(o => String(o || '').includes('\n'))) return 1;
+        const maxLen = Math.max(...options.map(_dkEstimateOptionVisualLen));
+        if (maxLen <= 15) return 4;
+        if (maxLen <= 38) return 2;
+        return 1;
+      }
+
+      async function _dkWordMcqOptionsBlocks(options, letters, optsCfg) {
+        const T = _DK_WORD_THEME;
+        const cfg = optsCfg || {};
+        const addImage = cfg.addImage;
+        const rightAnswer = cfg.rightAnswer;
+        const cols = _dkCalcMcqCols(options);
+        const out = [];
+
+        if (cols === 1) {
+          for (let oi = 0; oi < options.length; oi++) {
+            const opt = options[oi];
+            const isRight = rightAnswer !== undefined && oi === rightAnswer;
+            if (String(opt || '').startsWith('data:image/')) {
+              out.push(_dkWordPara(
+                _dkTextToWordRuns(`${letters[oi] || (oi + 1)}.` + (isRight ? ' (Đáp án đúng)' : ''), { bold: true, sz: 22, color: isRight ? T.ok : T.ink }),
+                { before: 15, after: 10, left: 320, keepNext: true }
+              ));
+              if (typeof addImage === 'function') {
+                const imgP = await addImage(opt);
+                if (imgP) out.push(imgP);
+              }
+            } else {
+              out.push(_dkWordPara(
+                _dkTextToWordRuns(`${letters[oi] || (oi + 1)}. `, { bold: true, sz: 22, color: isRight ? T.ok : T.ink }) +
+                _dkTextToWordRuns(opt, { sz: 22, bold: isRight, color: isRight ? T.ok : T.body }),
+                { before: 15, after: 28, left: 320 }
+              ));
+            }
+          }
+          return out;
+        }
+
+        // 4 columns (1 horizontal row) or 2 columns (2x2 horizontal grid) using borderless Word table
+        const indentW = 280;
+        const tblW = T.contentW - indentW;
+        const baseW = Math.floor(tblW / cols);
+        const colWs = Array.from({ length: cols }, (_, ci) => ci === cols - 1 ? tblW - baseW * (cols - 1) : baseW);
+        const rowsXml = [];
+        for (let r = 0; r < options.length; r += cols) {
+          const cells = [];
+          for (let c = 0; c < cols; c++) {
+            const oi = r + c;
+            if (oi < options.length) {
+              const opt = options[oi];
+              const isRight = rightAnswer !== undefined && oi === rightAnswer;
+              let cellInner = '';
+              if (String(opt || '').startsWith('data:image/')) {
+                cellInner = _dkWordPara(
+                  _dkTextToWordRuns(`${letters[oi] || (oi + 1)}.` + (isRight ? ' (Đúng)' : ''), { bold: true, sz: 21, color: isRight ? T.ok : T.ink }),
+                  { before: 10, after: 10 }
+                );
+                if (typeof addImage === 'function') {
+                  const imgP = await addImage(opt);
+                  if (imgP) cellInner += imgP;
+                }
+              } else {
+                cellInner = _dkWordPara(
+                  _dkTextToWordRuns(`${letters[oi] || (oi + 1)}. `, { bold: true, sz: 22, color: isRight ? T.ok : T.ink }) +
+                  _dkTextToWordRuns(opt, { sz: 22, bold: isRight, color: isRight ? T.ok : T.body }),
+                  { before: 12, after: 18 }
+                );
+              }
+              cells.push(_dkWordMakeCell(cellInner, { w: colWs[c], vAlign: 'top', pt: 20, pb: 25, pl: 40, pr: 60, noBorder: true }));
+            } else {
+              cells.push(_dkWordMakeCell(_dkWordPara('', { before: 0, after: 0 }), { w: colWs[c], noBorder: true }));
+            }
+          }
+          rowsXml.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells.join('')}</w:tr>`);
+        }
+        out.push(`<w:tbl><w:tblPr><w:tblW w:w="${tblW}" w:type="dxa"/><w:tblInd w:w="${indentW}" w:type="dxa"/><w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders></w:tblPr>${rowsXml.join('')}</w:tbl>`);
+        return out;
+      }
+
       async function exportResultToWordDocx(r) {
         if (!r || !r.exam || !Array.isArray(r.breakdown)) {
           showToast('Không có dữ liệu kết quả để xuất Word.', 'warn');
@@ -8217,30 +8320,17 @@
             }
 
             if (q.type === 'mcq' && Array.isArray(q.options)) {
-              for (let oi = 0; oi < q.options.length; oi++) {
-                const opt = q.options[oi];
-                const isRightOpt = oi === q.answer;
-                if (String(opt || '').startsWith('data:image/')) {
-                  bodyParts.push(_dkWordPara(
-                    _dkTextToWordRuns(`${letters[oi]}.` + (isRightOpt ? ' (Đáp án đúng)' : ''), { bold: true, sz: 22, color: isRightOpt ? T.ok : T.ink }),
-                    { left: 320, before: 15, after: 10, keepNext: true }
-                  ));
-                  const pngOpt = await _dkDataUrlToPngBytes(opt);
-                  if (pngOpt) {
-                    const rIdOpt = `rIdImg${imgSeq}`;
-                    mediaFiles.push({ name: `word/media/img${imgSeq}.png`, data: pngOpt.bytes });
-                    relsExtra.push(`<Relationship Id="${rIdOpt}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${imgSeq}.png"/>`);
-                    bodyParts.push(_dkWordImagePara(rIdOpt, pngOpt.width, pngOpt.height, imgSeq));
-                    imgSeq++;
-                  }
-                } else {
-                  bodyParts.push(_dkWordPara(
-                    _dkTextToWordRuns(`${letters[oi]}. `, { bold: true, sz: 22, color: isRightOpt ? T.ok : T.ink }) +
-                    _dkTextToWordRuns(opt, { sz: 22, bold: isRightOpt, color: isRightOpt ? T.ok : T.body }),
-                    { left: 320, before: 15, after: 30 }
-                  ));
-                }
-              }
+              const resOptAddImg = async (dataUrl) => {
+                const pngOpt = await _dkDataUrlToPngBytes(dataUrl);
+                if (!pngOpt) return '';
+                const rIdOpt = `rIdImg${imgSeq}`;
+                mediaFiles.push({ name: `word/media/img${imgSeq}.png`, data: pngOpt.bytes });
+                relsExtra.push(`<Relationship Id="${rIdOpt}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${imgSeq}.png"/>`);
+                const pXml = _dkWordImagePara(rIdOpt, pngOpt.width, pngOpt.height, imgSeq);
+                imgSeq++;
+                return pXml;
+              };
+              bodyParts.push(...(await _dkWordMcqOptionsBlocks(q.options, letters, { addImage: resOptAddImg, rightAnswer: q.answer })));
             } else if (q.type === 'tf' && Array.isArray(q.statements)) {
               q.statements.forEach((stItem, si) => {
                 bodyParts.push(_dkWordPara(
@@ -8391,23 +8481,7 @@
               if (imgP) bodyParts.push(imgP);
             }
             if (q.type === 'mcq' && Array.isArray(q.options)) {
-              for (let oi = 0; oi < q.options.length; oi++) {
-                const opt = q.options[oi];
-                if (String(opt || '').startsWith('data:image/')) {
-                  bodyParts.push(_dkWordPara(
-                    _dkTextToWordRuns(`${letters[oi] || (oi + 1)}.`, { bold: true, sz: 22, color: T.ink }),
-                    { before: 15, after: 10, left: 320, keepNext: true }
-                  ));
-                  const optImgP = await addImage(opt);
-                  if (optImgP) bodyParts.push(optImgP);
-                } else {
-                  bodyParts.push(_dkWordPara(
-                    _dkTextToWordRuns(`${letters[oi] || (oi + 1)}. `, { bold: true, sz: 22, color: T.ink }) +
-                    _dkTextToWordRuns(opt, { sz: 22, color: T.body }),
-                    { before: 15, after: 30, left: 320 }
-                  ));
-                }
-              }
+              bodyParts.push(...(await _dkWordMcqOptionsBlocks(q.options, letters, { addImage })));
             } else if (q.type === 'tf' && Array.isArray(q.statements)) {
               q.statements.forEach((st, si) => {
                 bodyParts.push(_dkWordPara(
@@ -8538,10 +8612,10 @@
         const renderPdfCodeTable = (ct) => {
           if (!ct) return '';
           const lBody = ct.leftImage
-            ? `<div style="text-align:center"><img src="${ct.leftImage}" style="max-height:240px;max-width:100%;object-fit:contain"/></div>`
+            ? `<div style="display:flex;justify-content:center;text-align:center;width:100%"><img src="${ct.leftImage}" style="display:block;margin:0 auto;max-height:240px;max-width:100%;object-fit:contain"/></div>`
             : `<pre class="dk-code-pre">${esc(ct.leftCode || '')}</pre>`;
           const rBody = ct.rightImage
-            ? `<div style="text-align:center"><img src="${ct.rightImage}" style="max-height:240px;max-width:100%;object-fit:contain"/></div>`
+            ? `<div style="display:flex;justify-content:center;text-align:center;width:100%"><img src="${ct.rightImage}" style="display:block;margin:0 auto;max-height:240px;max-width:100%;object-fit:contain"/></div>`
             : `<pre class="dk-code-pre">${esc(ct.rightCode || '')}</pre>`;
           return `
             <table class="dk-code-tbl">
@@ -8585,10 +8659,11 @@
           g.items.forEach(({ q }, qi) => {
             let optsHtml = '';
             if (q.type === 'mcq' && Array.isArray(q.options)) {
-              optsHtml = `<div class="dk-opts">` + q.options.map((opt, oi) => {
+              const mcqCols = _dkCalcMcqCols(q.options);
+              optsHtml = `<div class="dk-opts dk-opts-cols-${mcqCols}">` + q.options.map((opt, oi) => {
                 const isImg = String(opt || '').startsWith('data:image/');
                 const optContent = isImg
-                  ? `<img src="${opt}" alt="Phương án ${letters[oi] || (oi + 1)}" style="max-height:110px;max-width:85%;vertical-align:middle;border:1px solid #cbd5e1;border-radius:4px;padding:2px;margin:2px 0"/>`
+                  ? `<img src="${opt}" alt="Phương án ${letters[oi] || (oi + 1)}" style="max-height:110px;max-width:92%;vertical-align:middle;border:1px solid #cbd5e1;border-radius:4px;padding:2px;margin:2px 0"/>`
                   : renderRichMathHtml(opt);
                 return `<div class="dk-opt"><span class="dk-opt-lbl">${letters[oi] || (oi + 1)}.</span> <span class="dk-opt-txt">${optContent}</span></div>`;
               }).join('') + `</div>`;
@@ -8701,10 +8776,13 @@
   .dk-q-text table { margin: 6px 0; border-collapse: collapse; width: 100%; font-size: 10.5pt; }
   .dk-q-text th, .dk-q-text td { border: 1px solid #${T.gridBorder}; padding: 4px 7px; text-align: center; }
   .dk-q-text th { background: #${T.skyTint}; color: #${T.primaryDark}; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .dk-q-img { text-align: center; margin: 6px 0; }
-  .dk-q-img img { max-height: 230px; max-width: 92%; object-fit: contain; }
+  .dk-q-img { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; margin: 8px auto; }
+  .dk-q-img img { display: block; margin: 0 auto; max-height: 230px; max-width: 92%; object-fit: contain; }
   .dk-opts { margin: 4px 0 0 18px; }
-  .dk-opt { margin: 2px 0; color: #${T.body}; }
+  .dk-opts-cols-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 10px; }
+  .dk-opts-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+  .dk-opts-cols-1 { display: block; }
+  .dk-opt { margin: 2px 0; color: #${T.body}; min-width: 0; }
   .dk-opt-lbl { font-weight: 700; color: #${T.ink}; }
   .dk-short-ans { margin: 4px 0 4px 18px; font-style: italic; font-size: 10.5pt; color: #${T.subtle}; }
   .dk-code-tbl { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 10pt; }
@@ -8944,7 +9022,7 @@
                   <span>Bạn chọn: <strong>${esc(fmtUserAns(q, b.userAns))}</strong> · Đáp án: <strong class="ok-txt">${esc(fmtCorrectAns(q))}</strong></span>
                 </div>
                 <div class="sol-stem">${renderRichMathHtml(q.text)}</div>
-                ${q.image ? `<div style="margin:6px 0;text-align:center;"><img src="${q.image}" alt="Hình minh họa" style="max-width:85%;max-height:175px;object-fit:contain;border-radius:4px;" /></div>` : ''}
+                ${q.image ? `<div style="margin:8px auto;width:100%;display:flex;justify-content:center;text-align:center;"><img src="${q.image}" alt="Hình minh họa" style="display:block;margin:0 auto;max-width:85%;max-height:190px;object-fit:contain;border-radius:4px;" /></div>` : ''}
                 ${expHtml}
               </div>
             `;
@@ -9483,8 +9561,8 @@
   .q-block { margin-bottom: 13px; page-break-inside: avoid; }
   .q-label { color: #0369A1; font-weight: 800; }
   .q-stem { text-align: justify; }
-  .q-img-wrap { text-align: center; margin: 8px 0; }
-  .q-img-wrap img { max-width: 380px; max-height: 220px; object-fit: contain; }
+  .q-img-wrap { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; margin: 8px auto; }
+  .q-img-wrap img { display: block; margin: 0 auto; max-width: 380px; max-height: 220px; object-fit: contain; }
   .opt-grid { display: grid; gap: 4px 16px; margin-top: 5px; padding-left: 12px; }
   .opt-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
   .opt-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
@@ -10258,8 +10336,8 @@
   .tf-list { margin-top: 3px; padding-left: 12px; }
   .tf-item { margin: 2px 0; }
   .short-ans { margin-top: 4px; font-style: italic; }
-  .q-img-wrap { text-align: center; margin: 6px 0; }
-  .q-img-wrap img { max-width: 92%; max-height: 220px; }
+  .q-img-wrap { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; margin: 8px auto; }
+  .q-img-wrap img { display: block; margin: 0 auto; max-width: 92%; max-height: 220px; object-fit: contain; }
   .code-cmp-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0; border: 1px solid #0284C7; }
   .code-cmp-tbl th { background: #e0f2fe; color: #0369A1; font-size: 10pt; padding: 4px; border: 1px solid #0284C7; }
   .code-cmp-tbl td { vertical-align: top; padding: 5px 6px; border: 1px solid #94a3b8; background: #f8fafc; overflow: hidden; }
