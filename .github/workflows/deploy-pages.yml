@@ -1,0 +1,50 @@
+name: Deploy DKSCHOOL to GitHub Pages (Static Tailwind CSS Build)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compile Static Tailwind CSS (Zero Runtime CDN)
+        run: |
+          mkdir -p _site
+          cp -r index.html 404.html app.js sw.js manifest.webmanifest offline-fallback.css google-sheets-webhook.gs robots.txt sitemap.xml .nojekyll exams icons _site/
+          printf "@tailwind base;
+@tailwind components;
+@tailwind utilities;
+" > _tw_in.css
+          npx --yes tailwindcss@3.4.17 -c ./tailwind.config.js -i _tw_in.css -o _site/tailwind.min.css --minify
+          node -e "
+            const fs = require('fs');
+            for (const f of ['_site/index.html', '_site/404.html']) {
+              let h = fs.readFileSync(f, 'utf8');
+              h = h.replace('<script src="https://cdn.tailwindcss.com/3.4.17"></script>', '<link rel="stylesheet" href="tailwind.min.css" />');
+              h = h.replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/, '');
+              fs.writeFileSync(f, h);
+            }
+            let sw = fs.readFileSync('_site/sw.js', 'utf8');
+            sw = sw.replace("'./offline-fallback.css',", "'./offline-fallback.css',\n  './tailwind.min.css',");
+            fs.writeFileSync('_site/sw.js', sw);
+          "
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+      - id: deployment
+        uses: actions/deploy-pages@v4

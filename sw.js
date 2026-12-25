@@ -1,15 +1,15 @@
-const CACHE_NAME = 'dkschool-pwa-v41';
+const CACHE_NAME = 'dkschool-pwa-v59';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app.js?v=41',
+  './app.js?v=59',
   './offline-fallback.css',
-  './manifest.webmanifest?v=2',
-  './icons/icon-192.png?v=2',
-  './icons/icon-512.png?v=2',
-  './icons/icon-maskable-192.png?v=2',
-  './icons/icon-maskable-512.png?v=2',
-  './icons/apple-touch-icon.png?v=2'
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
