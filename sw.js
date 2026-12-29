@@ -1,8 +1,9 @@
-const CACHE_NAME = 'dkschool-pwa-v88';
+const CACHE_NAME = 'dkschool-pwa-v93';
+const BOOKS_OFFLINE_CACHE = 'dkschool-books-offline-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app.js?v=88',
+  './app.js?v=93',
   './offline-fallback.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -23,7 +24,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== BOOKS_OFFLINE_CACHE)
+          .map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -37,8 +42,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 0. Bypass large PDF files & Range requests so PDF.js streams pages natively (206 Partial Content)
+  // 0. PDF files: if user saved book offline and network fails, serve from BOOKS_OFFLINE_CACHE; otherwise stream natively (HTTP 206 Range)
   if (/\.pdf$/i.test(url.pathname) || req.headers.has('range')) {
+    if (/\.pdf$/i.test(url.pathname) && !req.headers.has('range')) {
+      event.respondWith(
+        caches.open(BOOKS_OFFLINE_CACHE)
+          .then((c) => c.match(req, { ignoreSearch: true }))
+          .then((hit) => hit || fetch(req))
+      );
+    }
     return;
   }
 
@@ -63,7 +75,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Exams, WASM, cover images, versioned JS/CSS & icons: Instant Cache-First + background refresh (SWR)
+  // 2. Exams, WASM, cover images, avatars, versioned JS/CSS & icons: Cache-First SWR
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

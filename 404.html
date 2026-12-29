@@ -34,7 +34,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" media="print" onload="this.media=\'all\'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" /></noscript>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+  <link rel="preload" as="script" href="app.js?v=93" fetchpriority="high" />
+  <link rel="prefetch" as="fetch" href="books/catalog.json" crossorigin />
+  <script>
+    (function(){
+      try {
+        var raw = localStorage.getItem('dkschool_theme_v3');
+        var isDark = raw === '"dark"' || raw === 'dark';
+        if (isDark) document.documentElement.classList.add('dark');
+        var mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.setAttribute('content', isDark ? '#060D1A' : '#EFF7FF');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" media="print" onload="this.media=\'all\'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" /></noscript></noscript>
   <!-- DKSCHOOL MathType / LaTeX / Chemistry (KaTeX + mhchem) Engine -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -165,26 +182,44 @@
       transform: scale(0.985);
     }
 
-    /* Refined Executive Peace-Blue & Crisp White Canvas */
+    /* === DKSCHOOL v90: Executive Light & Dark Atmospheric Backdrops (GPU 60fps) === */
+    html {
+      scroll-behavior: smooth;
+    }
     .kschool-bg {
-      background-color: #F8FBFF;
+      position: relative;
+      background-color: #F4F8FD;
+      isolation: isolate;
+    }
+    .kschool-bg::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      transform: translateZ(0);
+      background-color: #F4F8FD;
       background-image:
-        radial-gradient(rgba(2, 132, 199, 0.065) 1px, transparent 1px),
-        radial-gradient(ellipse 80% 42% at 85% -8%, rgba(56, 189, 248, 0.16), transparent 62%),
-        radial-gradient(ellipse 60% 35% at 10% 0%, rgba(14, 165, 233, 0.08), transparent 55%),
-        linear-gradient(180deg, #EDF6FF 0%, #F8FBFF 28%, #FFFFFF 100%);
-      background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
-      background-attachment: fixed;
+        radial-gradient(rgba(2, 132, 199, 0.055) 1px, transparent 1px),
+        radial-gradient(ellipse 75% 48% at 92% -6%, rgba(56, 189, 248, 0.22), transparent 62%),
+        radial-gradient(ellipse 62% 44% at 6% 4%, rgba(99, 102, 241, 0.10), transparent 58%),
+        radial-gradient(ellipse 58% 40% at 14% 96%, rgba(45, 212, 191, 0.11), transparent 56%),
+        linear-gradient(180deg, #EAF4FF 0%, #F5F9FF 36%, #FFFFFF 100%);
+      background-size: 26px 26px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+      transition: opacity 0.28s ease;
     }
     .dark .kschool-bg {
-      background-color: #07101F;
+      background-color: #060D1A;
+    }
+    .dark .kschool-bg::before {
+      background-color: #060D1A;
       background-image:
-        radial-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
-        radial-gradient(ellipse 75% 42% at 85% -8%, rgba(14, 165, 233, 0.15), transparent 60%),
-        radial-gradient(ellipse 55% 32% at 12% 0%, rgba(3, 105, 161, 0.14), transparent 55%),
-        linear-gradient(180deg, #0B172B 0%, #07101F 100%);
-      background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
-      background-attachment: fixed;
+        radial-gradient(rgba(148, 197, 255, 0.055) 1px, transparent 1px),
+        radial-gradient(ellipse 76% 46% at 88% -8%, rgba(14, 165, 233, 0.20), transparent 60%),
+        radial-gradient(ellipse 60% 42% at 10% 2%, rgba(99, 102, 241, 0.15), transparent 56%),
+        radial-gradient(ellipse 56% 38% at 85% 98%, rgba(20, 184, 166, 0.10), transparent 55%),
+        linear-gradient(180deg, #091529 0%, #060E1D 52%, #040914 100%);
+      background-size: 26px 26px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
     }
 
     /* Sleek Desktop Scrollbar */
@@ -233,7 +268,6 @@
     .dark .glass-panel {
       background: rgba(13, 23, 41, 0.84);
       /* GPU-smooth: no per-card blur */
-      -webkit-/* GPU-smooth: no per-card blur */
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.055),
         0 12px 30px -12px rgba(0, 0, 0, 0.55);
@@ -593,6 +627,226 @@
       padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
     }
 
+    /* === DKSCHOOL v90: Smooth Motion, Scroll Bar, Dual-Mode PDF Reader & Pro Controls === */
+    @keyframes dkFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: dkFadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes dkPageSlideNext {
+      from { opacity: 0.25; transform: translateX(22px) scale(0.992); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes dkPageSlidePrev {
+      from { opacity: 0.25; transform: translateX(-22px) scale(0.992); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes dkPageSoftFade {
+      from { opacity: 0.35; transform: scale(0.994); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .dk-flip-next { animation: dkPageSlideNext 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .dk-flip-prev { animation: dkPageSlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .dk-flip-fade { animation: dkPageSoftFade 0.2s ease-out both; }
+
+    /* Global Top Reading/Scroll Progress Bar */
+    #dkTopScrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 60;
+      pointer-events: none;
+      background: linear-gradient(90deg, #0284C7 0%, #38BDF8 55%, #2DD4BF 100%);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      transition: width 0.1s linear;
+    }
+    body.exam-focus-mode #dkTopScrollProgress,
+    body.book-reader-mode #dkTopScrollProgress {
+      display: none !important;
+    }
+
+    /* Floating Scroll-to-Top Action Button */
+    #dkScrollTopFab {
+      position: fixed;
+      right: 1rem;
+      bottom: calc(5.25rem + env(safe-area-inset-bottom));
+      z-index: 38;
+      opacity: 0;
+      transform: translateY(14px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    @media (min-width: 768px) {
+      #dkScrollTopFab { bottom: 1.5rem; right: 1.5rem; }
+    }
+    #dkScrollTopFab.dk-fab-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    body.exam-focus-mode #dkScrollTopFab,
+    body.book-reader-mode #dkScrollTopFab {
+      display: none !important;
+    }
+
+    /* PDF Reader Stage, Floating Edge Arrows & Vertical Scroll Cards */
+    .dk-pdf-stage-light {
+      background: radial-gradient(circle at 50% 0%, #F1F6FC 0%, #E5EEF8 100%);
+    }
+    .dk-pdf-stage-sepia {
+      background: radial-gradient(circle at 50% 0%, #F7ECD5 0%, #EBDAB8 100%);
+    }
+    .dk-pdf-stage-dark {
+      background: radial-gradient(circle at 50% 0%, #111C33 0%, #09101E 100%);
+    }
+    .dk-edge-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 15;
+      width: 44px;
+      height: 58px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.48);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+      opacity: 0.72;
+      transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+    @media (min-width: 768px) {
+      .dk-edge-nav-btn { display: inline-flex; }
+    }
+    .dk-edge-nav-btn:hover:not(:disabled) {
+      opacity: 1;
+      background: rgba(2, 132, 199, 0.92);
+      transform: translateY(-50%) scale(1.06);
+    }
+    .dk-edge-nav-btn:disabled {
+      opacity: 0.18;
+      cursor: not-allowed;
+    }
+    .dk-vpage-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      background: #ffffff;
+      box-shadow: 0 8px 26px -10px rgba(15, 23, 42, 0.24), 0 1px 3px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      scroll-margin-top: 8.5rem;
+      transition: box-shadow 0.2s ease;
+    }
+    .dk-pdf-stage-dark .dk-vpage-slot {
+      background: #141c2e;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+    }
+    .dk-vpage-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      z-index: 5;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: "JetBrains Mono", monospace;
+      background: rgba(15, 23, 42, 0.62);
+      color: #f8fafc;
+      pointer-events: none;
+    }
+    @keyframes dkShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .dk-vpage-loading {
+      background: linear-gradient(90deg, rgba(148,163,184,0.10) 25%, rgba(148,163,184,0.22) 50%, rgba(148,163,184,0.10) 75%);
+      background-size: 200% 100%;
+      animation: dkShimmer 1.4s infinite linear;
+    }
+    #dkScrollMiniPill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(0.85rem + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 36;
+      background: rgba(11, 27, 63, 0.88);
+      color: #f8fafc;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 197, 255, 0.24);
+      box-shadow: 0 10px 30px rgba(2, 13, 36, 0.35);
+    }
+    @media (max-width: 767px) {
+      .dk-vpage-slot { scroll-margin-top: 6.75rem; }
+      /* Keep the crisp Light & Dark backgrounds active on phones too (GPU-composited!) */
+      .kschool-bg, .dark .kschool-bg {
+        background-image: none !important;
+      }
+      #dkReaderToolStrip {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        flex-wrap: nowrap !important;
+      }
+      #dkReaderToolStrip::-webkit-scrollbar { display: none; }
+    }
+
+    /* === DKSCHOOL v91: PDF Selectable TextLayer + Global Ctrl+K Search === */
+    .dk-pdf-page-box {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .dk-pdf-text-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      opacity: 1;
+      line-height: 1;
+      text-size-adjust: none;
+      -webkit-text-size-adjust: none;
+      user-select: text;
+      -webkit-user-select: text;
+      z-index: 3;
+    }
+    .dk-pdf-text-layer span,
+    .dk-pdf-text-layer br {
+      color: transparent !important;
+      position: absolute;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+    }
+    .dk-pdf-text-layer ::selection {
+      background: rgba(14, 165, 233, 0.34);
+      color: transparent;
+    }
+    .dk-pdf-stage-dark .dk-pdf-text-layer ::selection {
+      background: rgba(56, 189, 248, 0.42);
+      color: transparent;
+    }
+    .dk-gs-item.dk-gs-active {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: rgba(2, 132, 199, 0.45);
+    }
+    .dark .dk-gs-item.dk-gs-active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
   </style>
 </head>
 <body class="kschool-bg text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 pb-24 md:pb-0">
@@ -659,6 +913,11 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="openGlobalSearchBtn" title="Tìm kiếm toàn hệ thống (Ctrl+K)" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-sky-800 dark:text-sky-200 border border-sky-200/80 dark:border-slate-700 text-xs font-bold transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <span class="hidden xl:inline">Tìm nhanh</span>
+          <kbd class="hidden xl:inline-block px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-600 font-mono text-[10px] text-slate-500 dark:text-slate-300">Ctrl K</kbd>
+        </button>
         <button type="button" id="pwaInstallBtn" title="Cài đặt ứng dụng DKSCHOOL" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 text-xs font-bold transition-colors">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
           <span class="hidden sm:inline">Cài ứng dụng</span>
@@ -678,7 +937,16 @@
   </header>
 
   <!-- MAIN APP VIEWPORT -->
-  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5"></main>
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+    <div class="space-y-5 animate-pulse" aria-busy="true" aria-label="Đang tải DKSCHOOL">
+      <div class="h-44 sm:h-52 rounded-3xl bg-gradient-to-r from-sky-200/70 via-sky-100/80 to-blue-100/70 dark:from-slate-800/80 dark:via-slate-800/60 dark:to-slate-900/80"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="h-36 rounded-2xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800"></div>
+        <div class="h-36 rounded-2xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800"></div>
+        <div class="h-36 rounded-2xl bg-white/80 dark:bg-slate-900/70 border border-sky-100 dark:border-slate-800 hidden lg:block"></div>
+      </div>
+    </div>
+  </main>
 
   <!-- BALANCED PEACE-BLUE FOOTER -->
   <footer id="siteFooter" class="hero-mesh text-white mt-12 pb-20 md:pb-6 border-t border-sky-400/30">
@@ -1247,6 +1515,36 @@
     </div>
   </div>
 
-  <script src="app.js?v=88" defer></script>
+
+
+  <!-- GLOBAL INSTANT SEARCH COMMAND PALETTE (Ctrl+K, Rust/WASM Powered - v91) -->
+  <div id="dkGlobalSearchModal" role="dialog" aria-modal="true" aria-label="Tìm kiếm toàn hệ thống DKSCHOOL" class="hidden fixed inset-0 z-[58] bg-slate-950/65 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 pt-12 sm:pt-20 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-sky-200/80 dark:border-slate-700 w-full max-w-2xl shadow-2xl overflow-hidden animate-fade">
+      <div class="p-3 sm:p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+        <svg class="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        <input type="search" id="dkGlobalSearchInput" autocomplete="off" placeholder="Tìm đề thi, chương sách, công thức (VD: Oxyz, TikZ, Bayes, Vĩnh Long)..." class="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none" />
+        <button type="button" id="dkGlobalSearchCloseBtn" data-close-modal="1" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">ESC</button>
+      </div>
+      <div class="px-3 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
+        <button type="button" data-gs-tab="all" class="dk-gs-tab px-2.5 py-1 rounded-full bg-sky-600 text-white">Tất cả</button>
+        <button type="button" data-gs-tab="books" class="dk-gs-tab px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Sách &amp; Mục lục</button>
+        <button type="button" data-gs-tab="exams" class="dk-gs-tab px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Kho đề thi</button>
+        <button type="button" data-gs-tab="mistakes" class="dk-gs-tab px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Câu làm sai</button>
+      </div>
+      <div id="dkGlobalSearchResults" class="p-3 sm:p-4 max-h-[60vh] overflow-y-auto custom-scroll space-y-2 text-xs sm:text-sm"></div>
+      <div class="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <span id="dkGlobalSearchEngineBadge" class="font-mono font-bold text-sky-700 dark:text-sky-300">⚡ Tìm kiếm tức thì</span>
+        <span class="hidden sm:inline">Phím tắt: ↑/↓ chọn · Enter mở ngay · Esc đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL SCROLL PROGRESS BAR & FLOATING BACK-TO-TOP BUTTON (v90) -->
+  <div id="dkTopScrollProgress" aria-hidden="true"></div>
+  <button type="button" id="dkScrollTopFab" aria-label="Lên đầu trang" title="Lên đầu trang" class="w-11 h-11 rounded-full bg-sky-600/95 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/30 border border-white/25 flex items-center justify-center">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+  </button>
+
+  <script src="app.js?v=93" defer></script>
 </body>
 </html>

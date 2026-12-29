@@ -41,9 +41,11 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html 404.html app.js sw.js manifest.webmanifest offline-fallback.css google-sheets-webhook.gs robots.txt sitemap.xml .nojekyll exams icons wasm books _site/
+          # Web HTTPS uses exams/*.json directly; strip redundant file:// .js mirrors (~17 MB saved on GitHub Pages)
+          rm -f _site/exams/*.js
           printf "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" > _tw_in.css
           npx --yes tailwindcss@3.4.17 -c ./tailwind.config.js -i _tw_in.css -o _site/tailwind.min.css --minify
-          npx --yes esbuild _site/app.js --minify --target=es2020 --outfile=_site/app.js --allow-overwrite
+          npx --yes esbuild _site/app.js --minify --target=es2020 --legal-comments=none --drop:debugger --outfile=_site/app.js --allow-overwrite
           node << 'EOF'
           const fs = require('fs');
           for (const f of ['_site/index.html', '_site/404.html']) {

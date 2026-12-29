@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.29-v88",
+  "version": "2026.12.29-v93",
   "publisher": "DKSchool",
   "books": [
     {
@@ -14,7 +14,7 @@
       "edition": "Ấn bản Đặc biệt 2026–2027",
       "year": 2026,
       "sizeLabel": "A4 (21,0 × 29,7 cm)",
-      "fileSizeMB": 9.45,
+      "fileSizeMB": 9.4,
       "pages": 166,
       "description": "Ấn bản Đặc biệt 2026–2027 (166 trang): 12 Chuyên đề trọng tâm Toán 12 GDPT 2018, công cụ Đại học mục tiêu 9–10 điểm (L’Hôpital, Maclaurin, King’s Property, Tâm tỉ cự, Lagrange), 11 hình vẽ minh họa trực quan & hướng dẫn bấm máy song song Casio fx-580VN X và fx-880BTG.",
       "tags": [
@@ -31,7 +31,7 @@
       "format": "pdf",
       "pdfUrl": "books/Cam_Nang_Toan_Hoc_12_DKSCHOOL.pdf",
       "featured": true,
-      "allowDownload": false,
+      "allowDownload": true,
       "isCatalog": true,
       "createdAt": "2026-12-29",
       "bibtex": "@book{khanh2026toan12dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Công thức \\& Vận dụng cao Toán học 12: Ôn thi TN THPT \\& Kì thi riêng},\n  edition   = {Ấn bản Đặc biệt 2026--2027},\n  year      = {2026},\n  publisher = {DKSCHOOL -- DEKASCHOOL},\n  note      = {166 trang, 12 Chuyên đề \\& Phụ lục A--G, chuẩn chương trình GDPT 2018}\n}",
@@ -791,7 +791,7 @@
       "edition": "Ấn bản Toàn tập 2026",
       "year": 2026,
       "sizeLabel": "A4 (21,0 × 29,7 cm)",
-      "fileSizeMB": 11.13,
+      "fileSizeMB": 7.62,
       "pages": 164,
       "description": "Ấn bản Toàn tập 2026 (164 trang): 5 Phần, 20 Chương, 9 Phụ lục (A–I), 6 Dự án mẫu & 36 Thuật ngữ học sinh — hướng dẫn chi tiết từ dòng lệnh đầu tiên đến làm chủ công thức Toán học, đề thi STEM, bảng biến thiên tkz-tab, mạch điện circuitikz và đồ họa Vector TikZ/PGFPlots.",
       "tags": [
@@ -809,7 +809,7 @@
       "format": "pdf",
       "pdfUrl": "books/Cam_Nang_LaTeX_TikZ_DKSchool.pdf",
       "featured": true,
-      "allowDownload": false,
+      "allowDownload": true,
       "isCatalog": true,
       "createdAt": "2026-12-29",
       "bibtex": "@book{khanh2026dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Soạn thảo Toàn tập LaTeX \\& TikZ},\n  edition   = {Ấn bản Toàn tập},\n  year      = {2026},\n  publisher = {DKSchool},\n  note      = {164 trang, 5 Phần, 20 Chương, 9 Phụ lục (A--I)}\n}",

@@ -1,22 +1,13 @@
-THƯ MỤC TỦ SÁCH SỐ — DKSCHOOL (v85)
-====================================
+THƯ MỤC TỦ SÁCH SỐ TỰ ĐỘNG — DKSCHOOL (v91)
+============================================
 Thư mục này chứa tệp sách PDF, ảnh bìa WebP và danh mục trung tâm `catalog.json`.
-Mọi tệp trong thư mục `books/` được GitHub Actions tự động đóng gói lên GitHub Pages.
 
-CÁCH THÊM SÁCH MỚI ĐỂ TẤT CẢ HỌC SINH ĐỀU ĐỌC ĐƯỢC TRÊN MỌI THIẾT BỊ:
-1. Chép file sách `.pdf` (khuyên dùng < 25 MB/file để tải nhanh) vào thư mục `books/`,
-   đặt tên không dấu gạch nối, ví dụ: `books/python-co-ban-tap-1.pdf`.
-2. (Tùy chọn) Chép ảnh bìa `.webp` tỉ lệ A4 (rộng ~540 px) vào `books/`, ví dụ:
-   `books/python-co-ban-tap-1-cover.webp`.
-3. Đăng nhập tài khoản Admin trên website DKSchool -> mục "Thư viện sách" ->
-   bấm "+ Đăng sách mới", điền đầy đủ thông tin và nhập đường dẫn:
-      books/python-co-ban-tap-1.pdf
-4. Bấm nút "Xuất catalog.json" trên thanh quản trị -> chép đè tệp `catalog.json` vừa tải
-   vào thư mục `books/catalog.json` trong repo -> push lên GitHub!
-   (Service Worker đã cấu hình Network-First cho `catalog.json` và bỏ qua cache `.pdf`
-   để PDF.js stream trang nhanh bằng HTTP Range Request.)
+CÁCH XUẤT BẢN SÁCH MỚI SIÊU NHANH (TỰ ĐỘNG 100%):
+1. Chép file sách `.pdf` (đặt tên không dấu, VD: `Giao_Trinh_Python_DKSCHOOL.pdf`) vào thư mục `books/` rồi push lên GitHub.
+2. Workflow `.github/workflows/sync-books.yml` sẽ tự động chạy `scripts/sync_books_catalog.py`:
+   - Dựng ảnh bìa trang 1 sắc nét tỉ lệ A4 (`.webp`, rộng 540px).
+   - Tự đếm số trang, tính dung lượng MB và trích xuất toàn bộ cây Mục lục (Bookmarks) của PDF.
+   - Tự cập nhật `books/catalog.json` để mọi thiết bị đều thấy, đọc trực tiếp (Cuộn dọc / Theo trang, bôi đen copy chữ), lưu Offline và tải PDF về máy!
 
-LƯU Ý KHI MỞ RỘNG KHO SÁCH LỚN (> 200 MB):
-- GitHub giới hạn mỗi file <= 100 MB và khuyến nghị repo GitHub Pages gọn dưới ~1 GB.
-- Khi có nhiều sách nặng, hãy lưu tệp `.pdf` trên Cloudflare R2 / Backblaze B2 (hỗ trợ CORS +
-  Range Request) rồi điền URL https://... trực tiếp vào trường `pdfUrl` trong `catalog.json`.
+LƯU Ý KHI KHO SÁCH VƯỢT 10 CUỐN NẶNG:
+- Bạn có thể tải tệp `.pdf` lên Cloudflare R2 / Backblaze B2 (hỗ trợ CORS + HTTP Range) rồi điền URL `https://...` trực tiếp vào `pdfUrl` trong `books/catalog.json`.
