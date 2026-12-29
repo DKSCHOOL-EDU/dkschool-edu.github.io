@@ -4167,17 +4167,33 @@
         }
         const searchEl = document.getElementById('examSearchInput');
         if (searchEl) {
+          let _dkSearchTimer = null;
           searchEl.addEventListener('input', (e) => {
-            state.filters.search = e.target.value;
-            render();
-            const again = document.getElementById('examSearchInput');
-            if (again) {
-              again.focus();
-              again.setSelectionRange(again.value.length, again.value.length);
-            }
+            const val = e.target.value;
+            state.filters.search = val;
+            clearTimeout(_dkSearchTimer);
+            _dkSearchTimer = setTimeout(() => {
+              render();
+              const again = document.getElementById('examSearchInput');
+              if (again) {
+                again.focus();
+                again.setSelectionRange(again.value.length, again.value.length);
+              }
+            }, 140);
           });
         }
 
+        const _dkPrefetched = window.__DK_PREFETCHED__ || (window.__DK_PREFETCHED__ = new Set());
+        const _dkPrefetchExam = (id) => {
+          if (!id || _dkPrefetched.has(id)) return;
+          _dkPrefetched.add(id);
+          try { ensureExamLoaded(id).catch(() => {}); } catch {}
+        };
+        root.querySelectorAll('.start-exam-btn').forEach(btn => {
+          const eid = btn.dataset.examId || btn.dataset.startExam;
+          btn.addEventListener('pointerenter', () => _dkPrefetchExam(eid), { passive: true, once: true });
+          btn.addEventListener('touchstart', () => _dkPrefetchExam(eid), { passive: true, once: true });
+        });
         root.querySelectorAll('.start-exam-btn').forEach(btn => {
           btn.addEventListener('click', () => startExam(btn.dataset.startExam, btn.dataset.mode));
         });
@@ -4651,6 +4667,14 @@
             if (state.examSession.secondsLeft <= 300) {
               timerEl.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
               timerEl.classList.remove('bg-sky-50', 'dark:bg-slate-800', 'border-sky-200/80', 'dark:border-slate-700', 'text-knavy', 'dark:text-ksky');
+            }
+          }
+          const mobTimerEl = document.getElementById('mobileExamTimer');
+          if (mobTimerEl) {
+            mobTimerEl.textContent = formatTime(state.examSession.secondsLeft);
+            if (state.examSession.secondsLeft <= 300) {
+              mobTimerEl.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+              mobTimerEl.classList.remove('bg-sky-50', 'dark:bg-slate-800', 'border-sky-200/80', 'dark:border-slate-700', 'text-knavy', 'dark:text-ksky');
             }
           }
           if (state.examSession.secondsLeft <= 0) {
@@ -5517,6 +5541,19 @@
               </div>
             </div>
           </div>
+
+          <!-- Mobile Sticky Exam Bottom Dock -->
+          <div id="mobileExamDock" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-sky-100 dark:border-slate-800 px-3 pt-2 flex items-center justify-between gap-2 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
+            <div id="mobileExamTimer" class="font-mono font-extrabold text-xs px-2.5 py-2 rounded-xl border shrink-0 ${s.mode === 'exam' && s.secondsLeft <= 300 ? 'bg-rose-600 text-white border-rose-600 animate-pulse' : 'bg-sky-50 dark:bg-slate-800 text-knavy dark:text-ksky border-sky-200/80 dark:border-slate-700'}">
+              ${s.mode === 'exam' ? formatTime(s.secondsLeft) : 'Tự luyện'}
+            </div>
+            <button type="button" id="openMobilePaletteBtn" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-extrabold border border-slate-200 dark:border-slate-700 truncate">
+              Phiếu câu (<span id="mobileExamProgressText">${answeredCount}/${activeTotalQ}</span>)
+            </button>
+            <button type="button" id="mobileSubmitExamBtn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm shrink-0">
+              Nộp bài
+            </button>
+          </div>
         `;
 
         // Bind question input listeners (all cards in scroll mode, or single card)
@@ -5625,6 +5662,13 @@
         });
 
         document.getElementById('submitExamBtn').addEventListener('click', confirmSubmitExam);
+        const mobSubBtn = document.getElementById('mobileSubmitExamBtn');
+        if (mobSubBtn) mobSubBtn.addEventListener('click', confirmSubmitExam);
+        const openPalBtn = document.getElementById('openMobilePaletteBtn');
+        const sidebarPanelEl = document.getElementById('examSidebarPanel');
+        if (openPalBtn && sidebarPanelEl) {
+          openPalBtn.addEventListener('click', () => sidebarPanelEl.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
         const botSubBtn = document.getElementById('bottomSubmitExamBtn');
         if (botSubBtn) botSubBtn.addEventListener('click', confirmSubmitExam);
         const topBtn = document.getElementById('scrollTopExamBtn');
@@ -5850,6 +5894,8 @@
         if (txt) txt.textContent = `${done}/${total} đã làm`;
         if (bar) bar.style.width = `${Math.round((done / total) * 100)}%`;
         if (botTxt) botTxt.textContent = `${done}/${total}`;
+        const mobProgTxt = document.getElementById('mobileExamProgressText');
+        if (mobProgTxt) mobProgTxt.textContent = `${done}/${total}`;
 
         // Update all part progress badges
         document.querySelectorAll('.part-progress-badge[data-part-progress]').forEach(badge => {
@@ -6371,7 +6417,7 @@
                     <div class="flex items-center gap-2"><span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-knavy text-white">Câu ${idx + 1}</span><span class="text-xs font-bold px-2.5 py-1 rounded-lg ${badge}">${ptsBadge}</span></div>
                     <span class="text-xs text-slate-600 dark:text-slate-300">${esc(item.q.topic || '')}</span>
                   </div>
-                  <p class="text-sm sm:text-base font-medium whitespace-pre-line">${renderRichMathHtml(item.q.text)}</p>${renderCodeTableHtml(item.q)}${item.q.image ? `<div class="w-full flex justify-center items-center my-2.5"><button type="button" data-zoom-img="${item.q.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 hover:border-sky-400 transition-colors shadow-sm"><img src="${item.q.image}" alt="Hình câu hỏi" class="mx-auto block max-h-60 max-w-full h-auto object-contain rounded-lg" /></button></div>` : ''}
+                  <p class="text-sm sm:text-base font-medium whitespace-pre-line">${renderRichMathHtml(item.q.text)}</p>${renderCodeTableHtml(item.q)}${item.q.image ? `<div class="w-full flex justify-center items-center my-2.5"><button type="button" data-zoom-img="${item.q.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 hover:border-sky-400 transition-colors shadow-sm"><img loading="lazy" decoding="async" src="${item.q.image}" alt="Hình câu hỏi" class="mx-auto block max-h-60 max-w-full h-auto object-contain rounded-lg" /></button></div>` : ''}
                   <div class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3.5 space-y-1.5">${renderSolutionComparison(item.q, item.userAns)}</div>
                   <div class="text-xs sm:text-sm p-3.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900 space-y-2">
                     <div><div class="flex items-center gap-1.5 mb-1"><span class="w-1.5 h-4 rounded-full bg-sky-600"></span><strong class="text-kskyDark dark:text-ksky text-xs uppercase tracking-wide">Lời giải chi tiết</strong></div><div class="dk-solution-body">${renderFormattedExplanation(item.q.explanation || ((item.q.explanationImage || item.q.explanationFile) ? 'Xem tệp/ảnh lời giải đính kèm bên dưới.' : 'Chưa cập nhật.'), item.q)}</div></div>
@@ -6606,7 +6652,7 @@
                     ${m.image ? `
                       <div class="w-full flex justify-center items-center pt-1">
                         <button type="button" data-zoom-img="${m.image}" class="zoom-img-btn mx-auto flex flex-col items-center justify-center max-w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2.5 hover:border-sky-400 shadow-sm">
-                          <img src="${m.image}" alt="Hình câu hỏi" class="mx-auto block max-h-52 max-w-full h-auto object-contain rounded-lg" />
+                          <img loading="lazy" decoding="async" src="${m.image}" alt="Hình câu hỏi" class="mx-auto block max-h-52 max-w-full h-auto object-contain rounded-lg" />
                         </button>
                       </div>
                     ` : ''}
@@ -13795,6 +13841,1793 @@
       // =========================================================
       // 11C. VIEW 8: KẾT QUẢ CỦA TÔI (THEO PHÒNG THI & LỊCH SỬ NỘP BÀI)
       // =========================================================
+
+      // =========================================================================
+      // DKSCHOOL v86: THƯ VIỆN SÁCH SỐ & TRÌNH ĐỌC PDF/E-BOOK HOÀN THIỆN
+      // =========================================================================
+      const DK_BOOKS_CUSTOM_KEY = 'dkschool_books_custom_v3';
+      const DK_BOOKS_OVERRIDES_KEY = 'dkschool_books_overrides_v3';
+      const DK_BOOKS_DELETED_KEY = 'dkschool_books_deleted_v3';
+      const DK_BOOK_PROGRESS_KEY = 'dkschool_book_progress_v1';
+      const DK_BOOK_FAVS_KEY = 'dkschool_book_favs_v1';
+      const DK_BOOK_MARKS_KEY = 'dkschool_book_marks_v1';
+      const DK_BOOK_CATEGORIES = ['Kỹ năng', 'Toán học', 'Tin học', 'Lập trình', 'Khoa học'];
+
+      const DK_DEFAULT_BOOKS = [{"id": "dk-book-toan12-vdc-2026", "title": "Cẩm nang Công thức & Vận dụng cao Toán học 12", "subtitle": "Ôn thi TN THPT & Kì thi riêng — Hệ thống Lý thuyết, Công thức chuẩn LaTeX, Kỹ thuật Đại học 9–10 điểm & Bấm máy Casio GDPT 2018", "author": "Phạm Lê Trường Khánh", "publisher": "DKSCHOOL – DEKASCHOOL", "copyright": "Bản quyền © 2026–2027 DKSCHOOL – DEKASCHOOL & tác giả Phạm Lê Trường Khánh", "category": "Toán học", "code": "DK-BK-TOAN12-2026", "edition": "Ấn bản Đặc biệt 2026–2027", "year": 2026, "sizeLabel": "A4 (21,0 × 29,7 cm)", "fileSizeMB": 9.45, "pages": 166, "description": "Ấn bản Đặc biệt 2026–2027 (166 trang): 12 Chuyên đề trọng tâm Toán 12 GDPT 2018, công cụ Đại học mục tiêu 9–10 điểm (L’Hôpital, Maclaurin, King’s Property, Tâm tỉ cự, Lagrange), 11 hình vẽ minh họa trực quan & hướng dẫn bấm máy song song Casio fx-580VN X và fx-880BTG.", "tags": ["Toán học 12", "GDPT 2018", "Vận dụng cao 9+", "TN THPT", "ĐGNL", "V-SAT", "Casio 580/880"], "coverColor": "from-blue-700 via-sky-800 to-slate-900", "coverImage": "books/cam-nang-toan-hoc-12-cover.webp", "format": "pdf", "pdfUrl": "books/Cam_Nang_Toan_Hoc_12_DKSCHOOL.pdf", "featured": true, "allowDownload": false, "isCatalog": true, "createdAt": "2026-12-29", "bibtex": "@book{khanh2026toan12dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Công thức \\& Vận dụng cao Toán học 12: Ôn thi TN THPT \\& Kì thi riêng},\n  edition   = {Ấn bản Đặc biệt 2026--2027},\n  year      = {2026},\n  publisher = {DKSCHOOL -- DEKASCHOOL},\n  note      = {166 trang, 12 Chuyên đề \\& Phụ lục A--G, chuẩn chương trình GDPT 2018}\n}", "toc": [{"level": 0, "title": "CHƯƠNG 1: BẢNG KÝ HIỆU TOÁN HỌC & HỆ THỐNG ĐƠN VỊ ĐO LƯỜNG CHUẨN", "page": 7}, {"level": 0, "title": "CHƯƠNG 2: SỐ HỌC, BIẾN ĐỔI ĐẠI SỐ & PHƯƠNG TRÌNH – BẤT PHƯƠNG TRÌNH (LỚP 1 – LỚP 10)", "page": 12}, {"level": 0, "title": "CHƯƠNG 3: LƯỢNG GIÁC TOÀN TẬP (LỚP 9 – LỚP 11)", "page": 20}, {"level": 0, "title": "CHƯƠNG 4: LŨY THỪA, HÀM SỐ MŨ & LÔGARIT (LỚP 6 – LỚP 11)", "page": 30}, {"level": 0, "title": "CHƯƠNG 5: DÃY SỐ, GIỚI HẠN & ĐẠO HÀM (LỚP 11)", "page": 38}, {"level": 0, "title": "CHƯƠNG 6: HÌNH HỌC PHẲNG TỪ TIỂU HỌC ĐẾN LỚP 10 (NỀN TẢNG HÌNH HỌC & TỐI ƯU)", "page": 44}, {"level": 0, "title": "CHƯƠNG 7: HÌNH HỌC KHÔNG GIAN CỔ ĐIỂN (LỚP 11 – BỔ TRỢ TRỰC TIẾP TOÁN 12)", "page": 52}, {"level": 0, "title": "CHƯƠNG 8: TỔ HỢP, XÁC SUẤT & THỐNG KÊ MẪU SỐ LIỆU GHÉP NHÓM (LỚP 10 – LỚP 12)", "page": 60}, {"level": 0, "title": "CHƯƠNG 9: ỨNG DỤNG ĐẠO HÀM KHẢO SÁT HÀM SỐ & TỐI ƯU HÓA (TOÁN 12)", "page": 66}, {"level": 0, "title": "CHƯƠNG 10: NGUYÊN HÀM, TÍCH PHÂN & ỨNG DỤNG HÌNH HỌC – VẬT LÍ (TOÁN 12)", "page": 73}, {"level": 0, "title": "CHƯƠNG 11: VECTƠ & PHƯƠNG PHÁP TỌA ĐỘ TRONG KHÔNG GIAN Oxyz (TOÁN 12)", "page": 82}, {"level": 0, "title": "CHƯƠNG 12: CÔNG THỨC NÂNG CAO & CÔNG CỤ ĐẠI HỌC ỨNG DỤNG GIẢI NHANH VẬN DỤNG CAO (MỤC TIÊU 9–10 ĐIỂM)", "page": 90}, {"level": 0, "title": "PHỤ LỤC: HỆ THỐNG GIẢI NHANH, HƯỚNG DẪN CASIO & CHỈ MỤC TRA CỨU TOÁN 12", "page": 155}], "chapters": []}, {"id": "dk-book-latex-tikz-2026", "title": "Cẩm nang Soạn thảo Toàn tập LaTeX & TikZ", "subtitle": "Từ những dòng lệnh đầu tiên đến làm chủ công thức Toán học, đề thi STEM và đồ họa Vector sắc nét", "author": "Phạm Lê Trường Khánh", "publisher": "DKSchool", "copyright": "Bản quyền © 2026 DKSchool & tác giả Phạm Lê Trường Khánh", "category": "Kỹ năng", "code": "DK-BK-LATEX-2026", "edition": "Ấn bản Toàn tập 2026", "year": 2026, "sizeLabel": "A4 (21,0 × 29,7 cm)", "fileSizeMB": 11.13, "pages": 164, "description": "Ấn bản Toàn tập 2026 (164 trang): 5 Phần, 20 Chương, 9 Phụ lục (A–I), 6 Dự án mẫu & 36 Thuật ngữ học sinh — hướng dẫn chi tiết từ dòng lệnh đầu tiên đến làm chủ công thức Toán học, đề thi STEM, bảng biến thiên tkz-tab, mạch điện circuitikz và đồ họa Vector TikZ/PGFPlots.", "tags": ["Kỹ năng soạn thảo", "LaTeX", "TikZ", "PGFPlots", "Toán học", "STEM", "Đề thi", "tkz-tab"], "coverColor": "from-sky-700 via-blue-800 to-slate-900", "coverImage": "books/cam-nang-latex-tikz-cover.webp", "format": "pdf", "pdfUrl": "books/Cam_Nang_LaTeX_TikZ_DKSchool.pdf", "featured": true, "allowDownload": false, "isCatalog": true, "createdAt": "2026-12-29", "bibtex": "@book{khanh2026dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Soạn thảo Toàn tập LaTeX \\& TikZ},\n  edition   = {Ấn bản Toàn tập},\n  year      = {2026},\n  publisher = {DKSchool},\n  note      = {164 trang, 5 Phần, 20 Chương, 9 Phụ lục (A--I)}\n}", "toc": [{"level": 0, "title": "Thông tin xuất bản & Lời nói đầu", "page": 4}, {"level": 1, "title": "Lời nói đầu", "page": 4}, {"level": 0, "title": "DANH MỤC HÌNH MINH HỌA THỰC TẾ", "page": 9}, {"level": 0, "title": "BẢN ĐỒ LỘ TRÌNH HỌC TẬP 5 CHẶNG (20 CHƯƠNG)", "page": 11}, {"level": 0, "title": "TỪ ĐIỂN BỎ TÚI: 36 THUẬT NGỮ DỄ HIỂU CHO HỌC SINH", "page": 12}, {"level": 0, "title": "PHẦN I: NỀN TẢNG SOẠN THẢO LATEX TỪ CON SỐ 0", "page": 15}, {"level": 1, "title": "Chương 1: Nhập môn LaTeX — Tư duy Dàn trang và Cài đặt", "page": 16}, {"level": 1, "title": "Chương 2: Tiếng Việt Unicode, Phông chữ và Nghệ thuật Cách dòng", "page": 23}, {"level": 1, "title": "Chương 3: Tổ chức Bố cục, Danh sách và Tham chiếu Chéo", "page": 30}, {"level": 1, "title": "Chương 4: Hình ảnh, Bảng biểu Đẹp mắt và Khung hộp Nội dung", "page": 36}, {"level": 0, "title": "PHẦN II: LÀM CHỦ TOÁN HỌC, ĐỀ THI VÀ TÀI LIỆU KHOA HỌC", "page": 43}, {"level": 1, "title": "Chương 5: Công thức Toán học Nền tảng", "page": 44}, {"level": 1, "title": "Chương 6: Công thức Toán học Nâng cao", "page": 51}, {"level": 1, "title": "Chương 7: Trình bày Định lý, Đề thi và Ký hiệu Lý – Hóa", "page": 57}, {"level": 0, "title": "PHẦN III: ĐỒ HỌA VECTOR TIKZ TỪ CƠ BẢN ĐẾN THỰC CHIẾN", "page": 63}, {"level": 1, "title": "Chương 8: Nhập môn TikZ — Hệ Tọa độ và Hình khối Cơ bản", "page": 64}, {"level": 1, "title": "Chương 9: Tùy biến Nét vẽ, Màu sắc, Hoa văn và Biến đổi Hình", "page": 69}, {"level": 1, "title": "Chương 10: Dựng Hình học Phẳng chính xác với TikZ", "page": 74}, {"level": 1, "title": "Chương 11: Vẽ Sơ đồ Khối, Sơ đồ Cây và Trục Thời gian", "page": 78}, {"level": 0, "title": "PHẦN IV: ĐỒ THỊ PGFPLOTS, HÌNH KHÔNG GIAN 3D VÀ CHUYÊN SÂU", "page": 82}, {"level": 1, "title": "Chương 12: Vẽ Đồ thị Hàm số và Biểu đồ Thống kê với PGFPlots", "page": 83}, {"level": 1, "title": "Chương 13: Dựng Hình Không gian 3D và Vòng lặp \\foreach", "page": 89}, {"level": 1, "title": "Chương 14: Cẩm nang Sửa lỗi nhanh và Lộ trình Thực chiến", "page": 94}, {"level": 0, "title": "PHẦN V: CHUYÊN ĐỀ THỰC CHIẾN STEM VÀ HỌC THUẬT", "page": 98}, {"level": 1, "title": "Chương 15: Soạn Đề thi Trắc nghiệm và Tự luận với ex_test và tcolorbox", "page": 99}, {"level": 1, "title": "Chương 16: Vẽ Bảng Biến thiên và Bảng Xét dấu Chuyên sâu với tkz-tab", "page": 104}, {"level": 1, "title": "Chương 17: Hình học Phẳng Chuyên sâu với tkz-euclide và Tiếp tuyến", "page": 108}, {"level": 1, "title": "Chương 18: Vẽ Sơ đồ Mạch điện và Cơ học Vật lí với circuitikz", "page": 113}, {"level": 1, "title": "Chương 19: Công thức Phản ứng và Cấu tạo Hữu cơ với mhchem và chemfig", "page": 120}, {"level": 1, "title": "Chương 20: Thiết kế Slide Bài giảng Beamer và Khóa luận biblatex", "page": 124}, {"level": 1, "title": "Dự án Tốt nghiệp Cuối sách: Xuất bản Trọn bộ Đề thi THPT Toàn diện", "page": 130}, {"level": 0, "title": "PHỤ LỤC A–D: BỘ MẪU THỰC HÀNH, TRA CỨU CÚ PHÁP VÀ ĐÁP ÁN", "page": 131}, {"level": 1, "title": "Bộ Mẫu Thực hành Hoàn chỉnh (Gõ lại và Chạy ngay)", "page": 131}, {"level": 1, "title": "Bảng Tổng hợp Toàn bộ Cú pháp LaTeX", "page": 135}, {"level": 1, "title": "Bảng Tổng hợp Toàn bộ Cú pháp TikZ và PGFPlots", "page": 140}, {"level": 1, "title": "Hướng dẫn Giải và Mã nguồn Đáp án Mẫu (Chương 1 – 20)", "page": 144}, {"level": 1, "title": "Phụ lục E: Mã nguồn & Đáp án Mẫu cho Bài tập Thực hành (Phần I–V)", "page": 150}, {"level": 1, "title": "Phụ lục F: Phiếu Tra cứu Nhanh 2 Trang A4 (Cheat Sheet)", "page": 153}, {"level": 1, "title": "Phụ lục G: 6 Dự án Mẫu Thực chiến Từ A đến Z (Sẵn sàng Chạy ngay)", "page": 155}, {"level": 1, "title": "Phụ lục H: Chỉ mục Tra cứu Lệnh & Gói theo Thứ tự A–Z", "page": 158}, {"level": 1, "title": "Phụ lục I: Phiếu Theo dõi Tiến độ 20 Chương & Sổ tay Ghi chú Cá nhân", "page": 160}, {"level": 1, "title": "Sổ tay Ghi chú & Phác thảo Tọa độ TikZ Cá nhân", "page": 162}], "chapters": []}];
+
+      let _dkCatalogCache = null;
+      let _dkCatalogPromise = null;
+      let _dkPdfJsPromise = null;
+      let _dkPdfWorkerBlobUrl = null;
+      let _dkPdfWorkerFailed = false;
+      let _dkPdfDocCache = new Map();
+      let _dkReaderKeyHandler = null;
+      let _dkReaderResizeHandler = null;
+      let _dkReaderFsHandler = null;
+      let _dkModalEscHandler = null;
+      let _dkSearchAbortToken = 0;
+
+      function _dkReadJsonLS(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed !== null && parsed !== undefined ? parsed : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function _dkWriteJsonLS(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch {
+          showToast('Bộ nhớ trình duyệt đã đầy! Với sách PDF nặng (> 3 MB), hãy chép file vào thư mục books/ trên GitHub rồi điền đường dẫn books/ten-sach.pdf.', 'error');
+          return false;
+        }
+      }
+
+      function _dkCanManageAllBooks() {
+        return typeof canAccessAdmin === 'function' && canAccessAdmin();
+      }
+
+      function _dkCanEditBook(book) {
+        if (!book) return false;
+        if (_dkCanManageAllBooks()) return true;
+        // Personal/local books added on this device can always be edited/removed by the user who added them
+        return !book.isCatalog;
+      }
+
+      function _dkCleanupReaderListeners() {
+        if (_dkReaderKeyHandler) {
+          document.removeEventListener('keydown', _dkReaderKeyHandler);
+          _dkReaderKeyHandler = null;
+        }
+        if (_dkReaderResizeHandler) {
+          window.removeEventListener('resize', _dkReaderResizeHandler);
+          _dkReaderResizeHandler = null;
+        }
+        if (_dkReaderFsHandler) {
+          document.removeEventListener('fullscreenchange', _dkReaderFsHandler);
+          _dkReaderFsHandler = null;
+        }
+        if (_dkModalEscHandler) {
+          document.removeEventListener('keydown', _dkModalEscHandler);
+          _dkModalEscHandler = null;
+        }
+        _dkSearchAbortToken++;
+      }
+
+      function _dkStripDiacritics(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .replace(/Đ/g, 'D')
+          .toLowerCase();
+      }
+
+      function _dkMigrateOldBooksOnce() {
+        try {
+          if (!localStorage.getItem('dkschool_books_migrated_v3')) {
+            const custom = _dkReadJsonLS(DK_BOOKS_CUSTOM_KEY, []);
+            const existingIds = new Set(custom.map(b => b && b.id));
+            ['dkschool_books_v2', 'dkschool_books_v1'].forEach(oldKey => {
+              const arr = _dkReadJsonLS(oldKey, []);
+              if (Array.isArray(arr)) {
+                arr.forEach(b => {
+                  if (b && b.id && b.id !== 'dk-book-python-intro' && b.id !== 'dk-book-latex-tikz-2026' && b.id !== 'dk-book-toan12-vdc-2026' && !existingIds.has(b.id)) {
+                    existingIds.add(b.id);
+                    custom.push(Object.assign({}, b, { isCatalog: false }));
+                  }
+                });
+              }
+            });
+            localStorage.setItem(DK_BOOKS_CUSTOM_KEY, JSON.stringify(custom));
+            localStorage.setItem('dkschool_books_migrated_v3', '1');
+          }
+          // v86 one-time sync: ensure LaTeX & TikZ handbook override moves cleanly to "Kỹ năng"
+          if (!localStorage.getItem('dkschool_books_catfix_v86')) {
+            const ov = _dkReadJsonLS(DK_BOOKS_OVERRIDES_KEY, {});
+            if (ov && ov['dk-book-latex-tikz-2026'] && ov['dk-book-latex-tikz-2026'].category === 'Toán học') {
+              ov['dk-book-latex-tikz-2026'].category = 'Kỹ năng';
+              localStorage.setItem(DK_BOOKS_OVERRIDES_KEY, JSON.stringify(ov));
+            }
+            localStorage.setItem('dkschool_books_catfix_v86', '1');
+          }
+        } catch {}
+      }
+
+      async function _dkFetchCatalogBooks(forceReload = false) {
+        if (_dkCatalogCache && !forceReload) return _dkCatalogCache;
+        if (_dkCatalogPromise && !forceReload) return _dkCatalogPromise;
+        _dkCatalogPromise = (async () => {
+          try {
+            if (location.protocol === 'file:') {
+              _dkCatalogCache = JSON.parse(JSON.stringify(DK_DEFAULT_BOOKS));
+              return _dkCatalogCache;
+            }
+            const res = await fetch('books/catalog.json', { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              const arr = Array.isArray(data) ? data : (data && Array.isArray(data.books) ? data.books : []);
+              if (arr.length) {
+                _dkCatalogCache = arr.map(b => Object.assign({}, b, { isCatalog: true }));
+                return _dkCatalogCache;
+              }
+            }
+          } catch {}
+          _dkCatalogCache = JSON.parse(JSON.stringify(DK_DEFAULT_BOOKS));
+          return _dkCatalogCache;
+        })();
+        const out = await _dkCatalogPromise;
+        _dkCatalogPromise = null;
+        return out;
+      }
+
+      function _dkMergeBooks(catalogBooks) {
+        _dkMigrateOldBooksOnce();
+        const base = Array.isArray(catalogBooks) && catalogBooks.length ? catalogBooks : DK_DEFAULT_BOOKS;
+        const overrides = _dkReadJsonLS(DK_BOOKS_OVERRIDES_KEY, {});
+        const deleted = new Set(_dkReadJsonLS(DK_BOOKS_DELETED_KEY, []));
+        const custom = _dkReadJsonLS(DK_BOOKS_CUSTOM_KEY, []);
+
+        const merged = [];
+        const seen = new Set();
+        base.forEach(b => {
+          if (!b || !b.id || deleted.has(b.id)) return;
+          const ov = overrides && overrides[b.id] ? overrides[b.id] : null;
+          merged.push(Object.assign({}, b, ov || {}, { isCatalog: true }));
+          seen.add(b.id);
+        });
+        if (Array.isArray(custom)) {
+          custom.forEach(b => {
+            if (!b || !b.id || seen.has(b.id) || deleted.has(b.id)) return;
+            merged.push(Object.assign({}, b, { isCatalog: false }));
+            seen.add(b.id);
+          });
+        }
+        return merged;
+      }
+
+      function _dkLoadProgressMap() { return _dkReadJsonLS(DK_BOOK_PROGRESS_KEY, {}); }
+      function _dkSaveBookProgress(bookId, patch) {
+        if (!bookId) return;
+        const map = _dkLoadProgressMap();
+        map[bookId] = Object.assign({}, map[bookId] || {}, patch, { updatedAt: Date.now() });
+        try { localStorage.setItem(DK_BOOK_PROGRESS_KEY, JSON.stringify(map)); } catch {}
+      }
+      function _dkIsBookReading(book, prog) {
+        if (!book || !prog) return false;
+        if (book.format === 'pdf') return (Number(prog.page) || 0) > 0;
+        return typeof prog.chapterIdx === 'number' && prog.chapterIdx >= 0;
+      }
+
+      function _dkLoadFavsSet() {
+        const arr = _dkReadJsonLS(DK_BOOK_FAVS_KEY, []);
+        return new Set(Array.isArray(arr) ? arr : []);
+      }
+      function _dkToggleFav(bookId) {
+        const set = _dkLoadFavsSet();
+        let added = false;
+        if (set.has(bookId)) set.delete(bookId);
+        else { set.add(bookId); added = true; }
+        _dkWriteJsonLS(DK_BOOK_FAVS_KEY, Array.from(set));
+        return added;
+      }
+
+      function _dkLoadBookmarks(bookId) {
+        const all = _dkReadJsonLS(DK_BOOK_MARKS_KEY, {});
+        return Array.isArray(all[bookId]) ? all[bookId] : [];
+      }
+      function _dkSaveBookmarks(bookId, arr) {
+        const all = _dkReadJsonLS(DK_BOOK_MARKS_KEY, {});
+        all[bookId] = arr;
+        return _dkWriteJsonLS(DK_BOOK_MARKS_KEY, all);
+      }
+
+      function _dkLoadScriptWithMirrors(urls) {
+        return new Promise((resolve, reject) => {
+          let i = 0;
+          const tryNext = () => {
+            if (i >= urls.length) { reject(new Error('Không tải được thư viện PDF.js từ CDN')); return; }
+            const s = document.createElement('script');
+            s.src = urls[i++];
+            s.crossOrigin = 'anonymous';
+            s.onload = () => resolve();
+            s.onerror = () => { s.remove(); tryNext(); };
+            document.head.appendChild(s);
+          };
+          tryNext();
+        });
+      }
+
+      async function _dkEnsurePdfJs() {
+        if (window.pdfjsLib && (_dkPdfWorkerBlobUrl || _dkPdfWorkerFailed)) return window.pdfjsLib;
+        if (_dkPdfJsPromise) return _dkPdfJsPromise;
+        _dkPdfJsPromise = (async () => {
+          if (!window.pdfjsLib) {
+            await _dkLoadScriptWithMirrors([
+              'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+            ]);
+          }
+          if (!window.pdfjsLib) throw new Error('Không khởi tạo được PDF.js');
+
+          // Create a same-origin Blob Worker URL so cross-origin Worker SecurityError NEVER happens!
+          if (!_dkPdfWorkerBlobUrl && !_dkPdfWorkerFailed) {
+            const workerUrls = [
+              'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+            ];
+            let loaded = false;
+            for (const wUrl of workerUrls) {
+              try {
+                const resp = await fetch(wUrl, { mode: 'cors' });
+                if (resp.ok) {
+                  const code = await resp.text();
+                  if (code && code.length > 1000) {
+                    const blob = new Blob([code], { type: 'application/javascript' });
+                    _dkPdfWorkerBlobUrl = URL.createObjectURL(blob);
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = _dkPdfWorkerBlobUrl;
+                    loaded = true;
+                    break;
+                  }
+                }
+              } catch {}
+            }
+            if (!loaded) {
+              _dkPdfWorkerFailed = true;
+            }
+          }
+          return window.pdfjsLib;
+        })();
+        try {
+          return await _dkPdfJsPromise;
+        } catch (err) {
+          _dkPdfJsPromise = null;
+          throw err;
+        }
+      }
+
+      async function _dkOpenPdfDocument(pdfjsLib, pdfUrl, onProgress) {
+        const baseOpts = {
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+          cMapPacked: true,
+          disableWorker: Boolean(_dkPdfWorkerFailed)
+        };
+
+        // Attempt 1: Standard URL loading (fast HTTP Range streaming when supported)
+        try {
+          const task = pdfjsLib.getDocument(Object.assign({ url: pdfUrl }, baseOpts));
+          if (onProgress) task.onProgress = onProgress;
+          return await task.promise;
+        } catch (err1) {
+          console.warn('[DKSCHOOL PDF] Attempt 1 failed, retrying via ArrayBuffer:', err1);
+        }
+
+        // Attempt 2: Fetch ArrayBuffer + disableWorker fallback (bypasses any worker/range quirk)
+        const resp = await fetch(pdfUrl);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} khi tải tệp PDF`);
+        const buf = await resp.arrayBuffer();
+        const task2 = pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          cMapUrl: baseOpts.cMapUrl,
+          cMapPacked: true,
+          disableWorker: true
+        });
+        return await task2.promise;
+      }
+
+      async function _dkCompressCoverToWebp(file, maxW = 540) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve(String(reader.result || ''));
+            img.onload = () => {
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              try { resolve(c.toDataURL('image/webp', 0.84)); }
+              catch { resolve(c.toDataURL('image/jpeg', 0.84)); }
+            };
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function _dkFormatDateShort(iso) {
+        const s = String(iso || '').slice(0, 10);
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : (s || '2026');
+      }
+
+      function _dkCopyText(text, okMsg) {
+        const done = () => showToast(okMsg || 'Đã sao chép!', 'ok');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); done(); } catch { showToast('Không thể sao chép tự động.', 'warn'); }
+            ta.remove();
+          });
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch {}
+          ta.remove();
+        }
+      }
+
+      function _dkRenderBookCardHtml(b, progress, isFav, viewMode) {
+        const isPdf = b.format === 'pdf';
+        const total = isPdf ? (Number(b.pages) || 0) : (Array.isArray(b.chapters) ? b.chapters.length : 0);
+        const curPos = isPdf ? (Number(progress && progress.page) || 0) : ((progress && typeof progress.chapterIdx === 'number') ? progress.chapterIdx + 1 : 0);
+        const pct = (total > 0 && curPos > 0) ? Math.min(100, Math.max(1, Math.round(curPos * 100 / total))) : 0;
+        const canEdit = _dkCanEditBook(b);
+        const ctaLabel = curPos > 1 ? `Đọc tiếp (${isPdf ? 'Tr. ' + curPos : 'Ch. ' + curPos})` : 'Đọc trực tiếp';
+
+        if (viewMode === 'list') {
+          return `
+            <article class="dk-book-card glass-panel rounded-2xl p-3.5 sm:p-4 border border-sky-100 dark:border-slate-800 shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-all flex gap-4 items-center">
+              <div data-read-book="${esc(b.id)}" class="dk-read-book-trigger dk-book-cover-3d cursor-pointer w-16 sm:w-20 shrink-0 aspect-[210/297] rounded-lg overflow-hidden bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                ${b.coverImage
+                  ? `<img src="${esc(b.coverImage)}" alt="${esc(b.title)}" loading="lazy" decoding="async" class="w-full h-full object-contain" />`
+                  : `<div class="w-full h-full bg-gradient-to-br ${esc(b.coverColor || 'from-sky-700 to-slate-900')} p-1.5 flex items-center justify-center text-white text-[9px] font-extrabold text-center leading-tight">${esc(b.title)}</div>`}
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 font-bold">${esc(b.category || 'Kỹ năng')}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono font-bold">${isPdf ? ((b.pages ? b.pages + ' tr.' : 'PDF') + (b.fileSizeMB ? ' · ' + b.fileSizeMB + ' MB' : '')) : (total + ' chương')}</span>
+                  ${b.featured ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-bold">Nổi bật</span>` : ''}
+                </div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">${esc(b.title)}</h2>
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(b.author || 'DKSchool')} · ${esc(b.edition || ('Ấn bản ' + (b.year || 2026)))}</div>
+                ${pct > 0 ? `
+                  <div class="flex items-center gap-2 pt-0.5 max-w-xs">
+                    <div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-sky-600 rounded-full" style="width:${pct}%"></div></div>
+                    <span class="text-[10px] font-mono font-bold text-sky-700 dark:text-sky-300">${pct}%</span>
+                  </div>` : ''}
+              </div>
+              <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+                <button type="button" data-fav-book="${esc(b.id)}" title="${isFav ? 'Bỏ yêu thích' : 'Lưu yêu thích'}" class="dk-fav-book-btn w-9 h-9 rounded-xl border ${isFav ? 'border-amber-300 bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:border-amber-700' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'} flex items-center justify-center text-sm transition-colors">${isFav ? '★' : '☆'}</button>
+                <button type="button" data-detail-book="${esc(b.id)}" class="dk-detail-book-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Chi tiết</button>
+                <button type="button" data-read-book="${esc(b.id)}" class="dk-read-book-trigger px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-sm whitespace-nowrap">${ctaLabel}</button>
+                ${canEdit ? `
+                  <button type="button" data-edit-book="${esc(b.id)}" title="Chỉnh sửa" class="dk-edit-book-btn px-2.5 py-2 rounded-xl border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 text-xs font-bold">Sửa</button>
+                  <button type="button" data-del-book="${esc(b.id)}" title="Xóa" class="dk-del-book-btn px-2.5 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-bold">Xóa</button>
+                ` : ''}
+              </div>
+            </article>
+          `;
+        }
+
+        return `
+          <article class="dk-book-card glass-panel rounded-2xl overflow-hidden border border-sky-100 dark:border-slate-800 shadow-sm hover:border-sky-300 dark:hover:border-sky-700 transition-all flex flex-col">
+            <div data-read-book="${esc(b.id)}" class="dk-read-book-trigger cursor-pointer relative p-2.5 sm:p-4 pb-2 sm:pb-3 bg-gradient-to-b from-slate-50 to-sky-50/40 dark:from-slate-900 dark:to-slate-900/60 flex items-center justify-center border-b border-slate-100 dark:border-slate-800">
+              <div class="dk-book-cover-3d relative aspect-[210/297] w-full max-w-[205px] rounded-lg overflow-hidden ${b.coverImage ? 'bg-white dark:bg-slate-950' : ('bg-gradient-to-br ' + esc(b.coverColor || 'from-sky-700 via-blue-800 to-slate-900'))} border border-slate-200/80 dark:border-slate-700 flex items-center justify-center select-none">
+                ${b.coverImage
+                  ? `<img src="${esc(b.coverImage)}" alt="${esc(b.title)}" loading="lazy" decoding="async" class="w-full h-full object-contain" />`
+                  : `<div class="absolute inset-y-0 left-0 w-3 bg-black/25"></div>
+                     <div class="relative z-10 text-center space-y-2 px-3 text-white">
+                       <div class="text-[10px] font-extrabold uppercase tracking-widest opacity-85">${esc(b.author || 'DKSchool')}</div>
+                       <div class="text-sm sm:text-base font-extrabold leading-snug line-clamp-3">${esc(b.title)}</div>
+                       <div class="inline-block px-2 py-0.5 rounded-md bg-white/20 text-[10px] font-bold">${esc(b.category || 'Kỹ năng')}</div>
+                     </div>`}
+              </div>
+              <button type="button" data-fav-book="${esc(b.id)}" title="${isFav ? 'Bỏ yêu thích' : 'Lưu vào yêu thích'}" class="dk-fav-book-btn absolute top-2.5 left-2.5 w-8 h-8 rounded-full shadow-sm border ${isFav ? 'bg-amber-400 border-amber-400 text-white' : 'bg-white/95 dark:bg-slate-800/95 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'} flex items-center justify-center text-sm transition-colors">${isFav ? '★' : '☆'}</button>
+              <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold shadow-sm ${isPdf ? 'bg-sky-700 text-white' : 'bg-emerald-600 text-white'}">
+                ${isPdf ? (b.pages ? `${b.pages} trang` : 'PDF') : `${total} chương`}
+              </span>
+            </div>
+
+            <div class="p-2.5 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold">
+                  <span class="text-sky-700 dark:text-sky-300">${esc(b.category || 'Kỹ năng')}</span>
+                  <span class="text-slate-400 font-normal truncate">${esc(b.author || 'DKSchool')}</span>
+                </div>
+                <h2 class="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-2">${esc(b.title)}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">${esc(b.description || 'Ấn phẩm biên soạn độc quyền thuộc hệ sinh thái DKSchool.')}</p>
+                ${pct > 0 ? `
+                  <div class="pt-1 space-y-1">
+                    <div class="flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                      <span>Tiến độ đọc</span>
+                      <span class="font-mono text-sky-700 dark:text-sky-300">${pct}%</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full bg-sky-600 rounded-full transition-all" style="width:${pct}%"></div></div>
+                  </div>` : ''}
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+                  <button type="button" data-read-book="${esc(b.id)}" class="dk-read-book-trigger flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-extrabold transition-colors shadow-sm">${ctaLabel}</button>
+                  <button type="button" data-detail-book="${esc(b.id)}" title="Thông tin & Mục lục" class="dk-detail-book-btn px-2.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-bold transition-colors">Mục lục</button>
+                </div>
+                ${canEdit ? `
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-edit-book="${esc(b.id)}" class="dk-edit-book-btn flex-1 py-1.5 rounded-lg border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-800 text-[11px] font-bold transition-colors">Chỉnh sửa</button>
+                    <button type="button" data-del-book="${esc(b.id)}" class="dk-del-book-btn flex-1 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-bold transition-colors">Xóa</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderBookLibrary(root) {
+        _dkCleanupReaderListeners();
+
+        if (!state.bookState) {
+          state.bookState = {
+            category: 'all',
+            search: '',
+            sort: 'featured',
+            viewMode: 'grid',
+            readingBookId: null,
+            detailBookId: null,
+            editingBookId: null,
+            addModalOpen: false,
+            chapterIdx: 0,
+            fontSize: 16,
+            theme: 'light',
+            pdfPage: 1,
+            pdfZoom: 1.0,
+            pdfFit: 'width',
+            pdfSpread: 1,
+            drawerOpen: false,
+            drawerTab: 'toc'
+          };
+        }
+        const bs = state.bookState;
+        document.body.classList.toggle('book-reader-mode', Boolean(state.view === 'books' && bs && bs.readingBookId));
+
+        // Fetch books/catalog.json once when served over http/https
+        if (!_dkCatalogCache && !_dkCatalogPromise && location.protocol !== 'file:') {
+          _dkFetchCatalogBooks().then(() => {
+            if (state.view === 'books') renderBookLibrary(root);
+          });
+        }
+
+        const books = _dkMergeBooks(_dkCatalogCache || DK_DEFAULT_BOOKS);
+        const progressMap = _dkLoadProgressMap();
+        const favsSet = _dkLoadFavsSet();
+
+        // =====================================================================
+        // MODE 2: INLINE PROFESSIONAL READER (PDF.JS CANVAS / E-BOOK CHAPTERS)
+        // =====================================================================
+        if (bs.readingBookId) {
+          const book = books.find(b => b.id === bs.readingBookId);
+          if (!book) {
+            bs.readingBookId = null;
+            renderBookLibrary(root);
+            return;
+          }
+
+          const isPdf = book.format === 'pdf';
+          const savedProg = progressMap[book.id] || {};
+          const bookmarks = _dkLoadBookmarks(book.id);
+
+          if (isPdf) {
+            const knownTotal = Number(book.pages) || 0;
+            const initPage = Math.max(1, Math.min(Number(bs.pdfPage || savedProg.page || 1), knownTotal || 9999));
+            const initZoom = Number(bs.pdfZoom || savedProg.zoom || 1.0);
+            const initSpread = bs.pdfSpread === 2 ? 2 : 1;
+            const theme = bs.theme || 'light';
+            const stageBgCls = theme === 'sepia' ? 'dk-pdf-stage-sepia' : (theme === 'dark' ? 'dk-pdf-stage-dark' : 'dk-pdf-stage-light');
+            const filterCls = theme === 'sepia' ? 'dk-pdf-theme-sepia' : (theme === 'dark' ? 'dk-pdf-theme-dark' : 'dk-pdf-theme-light');
+            const bookmarkedNow = bookmarks.some(m => m.page === initPage);
+            const initPct = knownTotal ? Math.min(100, Math.round(initPage * 100 / knownTotal)) : 0;
+
+            root.innerHTML = `
+              <div id="dkBookReaderShell" class="space-y-3 animate-fade">
+                <!-- Sticky Pro Reader Toolbar -->
+                <div class="glass-panel rounded-2xl p-2.5 sm:p-3 border border-sky-100 dark:border-slate-800 sticky top-16 z-30 shadow-sm space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Left: Back + Drawer + Title -->
+                    <div class="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[42%]">
+                      <button type="button" id="dkBookBackBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold shrink-0 transition-colors">← Kệ sách</button>
+                      <button type="button" id="dkToggleDrawerBtn" class="px-2.5 py-1.5 rounded-xl border ${bs.drawerOpen ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'} text-xs font-bold shrink-0 transition-colors">Mục lục</button>
+                      <div class="min-w-0 hidden md:block">
+                        <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${esc(book.title)}</div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${esc(book.author || 'DKSchool')} · ${esc(book.category || 'Kỹ năng')}</div>
+                      </div>
+                    </div>
+
+                    <!-- Center: Page Navigation -->
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" id="dkPdfPrevBtn" title="Trang trước (←)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">←</button>
+                      <div class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold">
+                        <input type="number" id="dkPdfPageInput" min="1" max="${knownTotal || 9999}" value="${initPage}" aria-label="Số trang" class="w-11 text-center bg-transparent focus:outline-none" />
+                        <span class="text-slate-400">/</span>
+                        <span id="dkPdfTotalPages">${knownTotal || '—'}</span>
+                      </div>
+                      <button type="button" id="dkPdfNextBtn" title="Trang sau (→)" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">→</button>
+                    </div>
+
+                    <!-- Right: Zoom + Fit + Spread + Bookmark + Theme + Fullscreen -->
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button type="button" id="dkPdfZoomOutBtn" title="Thu nhỏ (-)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800">−</button>
+                      <span id="dkPdfZoomLbl" class="text-[11px] font-mono font-bold w-10 text-center">${Math.round(initZoom * 100)}%</span>
+                      <button type="button" id="dkPdfZoomInBtn" title="Phóng to (+)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800">+</button>
+                      <button type="button" id="dkPdfFitBtn" title="Đổi chế độ vừa ngang / vừa trang" class="hidden sm:inline-flex px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800">${bs.pdfFit === 'page' ? 'Vừa trang' : 'Vừa ngang'}</button>
+                      <button type="button" id="dkPdfSpreadBtn" title="Xem 1 trang / 2 trang song song" class="hidden lg:inline-flex px-2 py-1.5 rounded-lg border ${initSpread === 2 ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'} text-[11px] font-bold">${initSpread === 2 ? '2 trang' : '1 trang'}</button>
+                      <button type="button" id="dkPdfBookmarkBtn" title="Đánh dấu trang (B)" class="px-2.5 py-1.5 rounded-lg border ${bookmarkedNow ? 'bg-amber-400 border-amber-400 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-amber-500'} text-xs font-bold transition-colors">${bookmarkedNow ? '★' : '☆'}</button>
+                      <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <button type="button" data-rtheme="light" title="Nền sáng" class="dk-rtheme-btn px-2 py-1.5 text-[11px] font-bold ${theme === 'light' ? 'bg-sky-600 text-white' : 'bg-white text-slate-700'}">Sáng</button>
+                        <button type="button" data-rtheme="sepia" title="Giấy vàng dịu mắt" class="dk-rtheme-btn px-2 py-1.5 text-[11px] font-bold ${theme === 'sepia' ? 'bg-amber-600 text-white' : 'bg-[#fbf0d9] text-[#433422]'}">Vàng</button>
+                        <button type="button" data-rtheme="dark" title="Chế độ ban đêm" class="dk-rtheme-btn px-2 py-1.5 text-[11px] font-bold ${theme === 'dark' ? 'bg-slate-800 text-white' : 'bg-slate-900 text-slate-200'}">Tối</button>
+                      </div>
+                      <button type="button" id="dkPdfFullscreenBtn" title="Toàn màn hình (F)" class="px-2.5 py-1.5 rounded-lg border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 text-xs font-bold hover:bg-sky-50 dark:hover:bg-slate-800">⛶</button>
+                      ${book.allowDownload ? `<a href="${esc(book.pdfUrl)}" download="${esc(book.title)}.pdf" title="Tải PDF" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">Tải</a>` : ''}
+                    </div>
+                  </div>
+                  <div class="h-1 w-full rounded-full bg-slate-200/80 dark:bg-slate-700/80 overflow-hidden">
+                    <div id="dkPdfProgressFill" class="h-full bg-sky-600 transition-all duration-200" style="width:${initPct}%"></div>
+                  </div>
+                </div>
+
+                <!-- Main Reader Layout: Drawer + Canvas Stage -->
+                <div id="dkPdfMainGrid" class="grid grid-cols-1 ${bs.drawerOpen ? 'lg:grid-cols-12' : ''} gap-3 items-start">
+                  <!-- Side Drawer: TOC / Bookmarks / Search -->
+                  <aside id="dkPdfDrawer" class="${bs.drawerOpen ? 'block lg:col-span-3' : 'hidden'} glass-panel rounded-2xl border border-sky-100 dark:border-slate-800 overflow-hidden lg:sticky lg:top-36">
+                    <div class="flex items-center border-b border-slate-100 dark:border-slate-800 text-[11px] font-extrabold">
+                      <button type="button" data-dtab="toc" class="dk-dtab-btn flex-1 py-2.5 ${bs.drawerTab === 'toc' ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-b-2 border-sky-600' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}">Mục lục</button>
+                      <button type="button" data-dtab="marks" class="dk-dtab-btn flex-1 py-2.5 ${bs.drawerTab === 'marks' ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-b-2 border-sky-600' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}">Dấu trang</button>
+                      <button type="button" data-dtab="search" class="dk-dtab-btn flex-1 py-2.5 ${bs.drawerTab === 'search' ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-b-2 border-sky-600' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}">Tìm chữ</button>
+                      <button type="button" id="dkCloseDrawerBtn" title="Đóng bảng" class="px-2.5 py-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">✕</button>
+                    </div>
+                    <div id="dkPdfDrawerBody" class="p-3 max-h-[65vh] overflow-y-auto space-y-2 text-xs"></div>
+                  </aside>
+
+                  <!-- Canvas Stage Column -->
+                  <div id="dkPdfStageCol" class="${bs.drawerOpen ? 'lg:col-span-9' : ''} space-y-3">
+                    <div id="dkPdfCanvasStage" class="rounded-2xl border border-slate-200 dark:border-slate-800 ${stageBgCls} ${filterCls} shadow-inner min-h-[70vh] p-2 sm:p-4 flex flex-col items-center justify-start overflow-auto select-none">
+                      <div id="dkPdfStatusMsg" class="py-16 text-center space-y-2">
+                        <div class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">Đang mở sách trực tiếp trên trang...</div>
+                        <div id="dkPdfLoadBarWrap" class="hidden w-56 mx-auto h-1.5 rounded-full bg-slate-300/60 overflow-hidden"><div id="dkPdfLoadBar" class="h-full bg-sky-600 transition-all" style="width:12%"></div></div>
+                        <div id="dkPdfLoadHint" class="text-[11px] text-slate-400">Hỗ trợ lật trang, mục lục, dấu trang, phóng to &amp; tìm chữ</div>
+                      </div>
+                      <div id="dkPdfCanvasPair" class="hidden flex flex-col lg:flex-row items-start justify-center gap-3">
+                        <canvas id="dkPdfCanvas" class="max-w-full h-auto rounded-lg shadow-lg bg-white"></canvas>
+                        <canvas id="dkPdfCanvas2" class="hidden max-w-full h-auto rounded-lg shadow-lg bg-white"></canvas>
+                      </div>
+                    </div>
+
+                    <!-- Bottom Scrubber & Quick Navigation -->
+                    <div class="glass-panel rounded-2xl p-3 border border-sky-100 dark:border-slate-800 space-y-2">
+                      <div class="flex items-center gap-3">
+                        <button type="button" id="dkPdfPrevBtn2" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold shrink-0">← Trang trước</button>
+                        <input type="range" id="dkPdfScrubber" min="1" max="${knownTotal || 1}" value="${initPage}" class="dk-pdf-range flex-1 cursor-pointer" />
+                        <button type="button" id="dkPdfNextBtn2" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0">Trang sau →</button>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span id="dkPdfBottomPageLbl" class="font-mono font-bold text-slate-700 dark:text-slate-200">Trang ${initPage}${knownTotal ? ' / ' + knownTotal : ''} (${initPct}%)</span>
+                        <span class="hidden sm:inline">${esc(book.copyright || ('Bản quyền © ' + (book.year || 2026) + ' ' + (book.publisher || 'DKSchool')))} · Phím tắt: ←/→ lật trang · B đánh dấu · F toàn màn hình</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+
+            // --- WIRE EVERY CONTROL IMMEDIATELY (BEFORE ASYNC PDF LOAD!) ---
+            const stage = document.getElementById('dkPdfCanvasStage');
+            const canvasPair = document.getElementById('dkPdfCanvasPair');
+            const canvas = document.getElementById('dkPdfCanvas');
+            const canvas2 = document.getElementById('dkPdfCanvas2');
+            const statusMsg = document.getElementById('dkPdfStatusMsg');
+            const loadBarWrap = document.getElementById('dkPdfLoadBarWrap');
+            const loadBar = document.getElementById('dkPdfLoadBar');
+            const pageInput = document.getElementById('dkPdfPageInput');
+            const totalLbl = document.getElementById('dkPdfTotalPages');
+            const bottomLbl = document.getElementById('dkPdfBottomPageLbl');
+            const zoomLbl = document.getElementById('dkPdfZoomLbl');
+            const progressFill = document.getElementById('dkPdfProgressFill');
+            const scrubber = document.getElementById('dkPdfScrubber');
+            const bookmarkBtn = document.getElementById('dkPdfBookmarkBtn');
+            const drawer = document.getElementById('dkPdfDrawer');
+            const drawerBody = document.getElementById('dkPdfDrawerBody');
+            const mainGrid = document.getElementById('dkPdfMainGrid');
+            const stageCol = document.getElementById('dkPdfStageCol');
+            const toggleDrawerBtn = document.getElementById('dkToggleDrawerBtn');
+            const closeDrawerBtn = document.getElementById('dkCloseDrawerBtn');
+            const fitBtn = document.getElementById('dkPdfFitBtn');
+            const spreadBtn = document.getElementById('dkPdfSpreadBtn');
+            const fsBtn = document.getElementById('dkPdfFullscreenBtn');
+
+            let pdfDoc = null;
+            let iframeFallbackEl = null;
+            let totalPages = knownTotal || 1;
+            let curPage = initPage;
+            let curZoom = initZoom;
+            let curFit = bs.pdfFit || 'width';
+            let curSpread = initSpread;
+            let curRenderTask1 = null;
+            let curRenderTask2 = null;
+            let tocList = Array.isArray(book.toc) ? book.toc.slice() : [];
+            let lastSearchQuery = '';
+            let lastSearchResults = [];
+
+            document.getElementById('dkBookBackBtn').addEventListener('click', () => {
+              _dkCleanupReaderListeners();
+              if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
+              bs.readingBookId = null;
+              renderBookLibrary(root);
+            });
+
+            stage.addEventListener('contextmenu', (ev) => {
+              if (ev.target && ev.target.tagName === 'CANVAS') ev.preventDefault();
+            });
+
+            const updateBookmarkIcon = () => {
+              const marks = _dkLoadBookmarks(book.id);
+              const isMarked = marks.some(m => m.page === curPage);
+              bookmarkBtn.textContent = isMarked ? '★' : '☆';
+              bookmarkBtn.className = `px-2.5 py-1.5 rounded-lg border ${isMarked ? 'bg-amber-400 border-amber-400 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-amber-500'} text-xs font-bold transition-colors`;
+            };
+
+            const syncPageIndicators = () => {
+              const pct = totalPages > 0 ? Math.min(100, Math.round(curPage * 100 / totalPages)) : 0;
+              if (pageInput) pageInput.value = String(curPage);
+              if (scrubber) { scrubber.max = String(totalPages); scrubber.value = String(curPage); }
+              if (bottomLbl) bottomLbl.textContent = `Trang ${curPage} / ${totalPages} (${pct}%)`;
+              if (zoomLbl) zoomLbl.textContent = `${Math.round(curZoom * 100)}%`;
+              if (progressFill) progressFill.style.width = `${pct}%`;
+              updateBookmarkIcon();
+              _dkSaveBookProgress(book.id, { page: curPage, total: totalPages, zoom: curZoom });
+            };
+
+            const drawSingleCanvas = async (pageNum, targetCanvas, isSecond) => {
+              const page = await pdfDoc.getPage(pageNum);
+              const baseVp = page.getViewport({ scale: 1 });
+              const isWideSpread = curSpread === 2 && window.innerWidth >= 1024;
+              const availW = Math.max(280, (stage.clientWidth || 760) - (isWideSpread ? 56 : 32));
+              const perPageW = isWideSpread ? Math.floor(availW / 2) : availW;
+              const availH = Math.max(420, window.innerHeight - 235);
+              const fitScale = curFit === 'page'
+                ? Math.min(perPageW / baseVp.width, availH / baseVp.height)
+                : Math.min(perPageW / baseVp.width, 1.85);
+              const cssScale = Math.max(0.4, fitScale * curZoom);
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              const viewport = page.getViewport({ scale: cssScale * dpr });
+
+              targetCanvas.width = Math.floor(viewport.width);
+              targetCanvas.height = Math.floor(viewport.height);
+              targetCanvas.style.width = `${Math.floor(baseVp.width * cssScale)}px`;
+              targetCanvas.style.height = `${Math.floor(baseVp.height * cssScale)}px`;
+
+              const ctx = targetCanvas.getContext('2d', { alpha: false });
+              const task = page.render({ canvasContext: ctx, viewport });
+              if (isSecond) curRenderTask2 = task; else curRenderTask1 = task;
+              await task.promise;
+            };
+
+            const renderPage = async (num) => {
+              curPage = Math.max(1, Math.min(num, totalPages));
+              bs.pdfPage = curPage;
+              syncPageIndicators();
+
+              if (!pdfDoc) {
+                if (iframeFallbackEl) {
+                  iframeFallbackEl.src = `${book.pdfUrl}#page=${curPage}&toolbar=0&navpanes=0`;
+                }
+                return;
+              }
+
+              if (curRenderTask1) { try { curRenderTask1.cancel(); } catch {} curRenderTask1 = null; }
+              if (curRenderTask2) { try { curRenderTask2.cancel(); } catch {} curRenderTask2 = null; }
+
+              try {
+                await drawSingleCanvas(curPage, canvas, false);
+                if (curSpread === 2 && window.innerWidth >= 1024 && curPage + 1 <= totalPages) {
+                  canvas2.classList.remove('hidden');
+                  await drawSingleCanvas(curPage + 1, canvas2, true);
+                } else {
+                  canvas2.classList.add('hidden');
+                }
+                if (statusMsg) statusMsg.classList.add('hidden');
+                canvasPair.classList.remove('hidden');
+
+                const nextP = curPage + (curSpread === 2 ? 2 : 1);
+                if (nextP <= totalPages) pdfDoc.getPage(nextP).catch(() => {});
+                if (bs.drawerOpen && bs.drawerTab === 'toc') renderDrawer();
+              } catch (renderErr) {
+                if (renderErr && renderErr.name === 'RenderingCancelledException') return;
+                console.warn('[DKSCHOOL PDF Render]', renderErr);
+              }
+            };
+
+            const setDrawerOpen = (open) => {
+              bs.drawerOpen = open;
+              drawer.classList.toggle('hidden', !open);
+              if (open) {
+                mainGrid.classList.add('lg:grid-cols-12');
+                drawer.classList.add('lg:col-span-3');
+                stageCol.classList.add('lg:col-span-9');
+                toggleDrawerBtn.className = 'px-2.5 py-1.5 rounded-xl border bg-sky-600 text-white border-sky-600 text-xs font-bold shrink-0 transition-colors';
+                renderDrawer();
+              } else {
+                mainGrid.classList.remove('lg:grid-cols-12');
+                drawer.classList.remove('lg:col-span-3');
+                stageCol.classList.remove('lg:col-span-9');
+                toggleDrawerBtn.className = 'px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold shrink-0 transition-colors';
+              }
+              if (pdfDoc) renderPage(curPage);
+            };
+
+            const renderDrawer = () => {
+              if (!drawerBody) return;
+              root.querySelectorAll('.dk-dtab-btn').forEach(btn => {
+                const active = btn.dataset.dtab === bs.drawerTab;
+                btn.className = `dk-dtab-btn flex-1 py-2.5 ${active ? 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-b-2 border-sky-600' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}`;
+              });
+
+              if (bs.drawerTab === 'toc') {
+                if (!tocList.length) {
+                  drawerBody.innerHTML = `<p class="text-slate-500 dark:text-slate-400 py-6 text-center">Cuốn sách này chưa có mục lục tự động.</p>`;
+                  return;
+                }
+                drawerBody.innerHTML = tocList.map(item => {
+                  const indentCls = item.level === 0 ? 'font-extrabold text-slate-900 dark:text-white' : (item.level === 1 ? 'pl-3 font-semibold text-slate-700 dark:text-slate-200' : 'pl-6 text-slate-500 dark:text-slate-400');
+                  const activeCls = item.page === curPage ? 'bg-sky-600 text-white' : 'hover:bg-sky-50 dark:hover:bg-slate-800';
+                  return `<button type="button" data-jump-page="${item.page}" class="dk-toc-jump w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 transition-colors ${activeCls}">
+                    <span class="truncate ${item.page === curPage ? 'text-white' : indentCls}">${esc(item.title)}</span>
+                    <span class="font-mono text-[10px] shrink-0 opacity-75">${item.page}</span>
+                  </button>`;
+                }).join('');
+                drawerBody.querySelectorAll('.dk-toc-jump').forEach(btn => {
+                  btn.addEventListener('click', () => {
+                    const p = parseInt(btn.dataset.jumpPage, 10);
+                    if (!isNaN(p)) {
+                      renderPage(p);
+                      stage.scrollTop = 0;
+                      if (window.innerWidth < 1024) setDrawerOpen(false);
+                    }
+                  });
+                });
+              } else if (bs.drawerTab === 'marks') {
+                const marks = _dkLoadBookmarks(book.id).slice().sort((a, b) => a.page - b.page);
+                drawerBody.innerHTML = `
+                  <form id="dkAddMarkForm" class="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <div class="font-bold text-slate-700 dark:text-slate-200">Đánh dấu trang ${curPage}</div>
+                    <input type="text" id="dkMarkNoteInp" placeholder="Ghi chú nhanh (VD: Công thức tkz-tab)..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+                    <button type="submit" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs">+ Lưu dấu trang</button>
+                  </form>
+                  ${marks.length === 0 ? `<p class="text-slate-500 py-4 text-center">Chưa có dấu trang nào.</p>` : marks.map(m => `
+                    <div class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 flex items-start justify-between gap-2">
+                      <button type="button" data-jump-page="${m.page}" class="dk-mark-jump text-left flex-1 min-w-0">
+                        <div class="font-mono font-extrabold text-amber-600 dark:text-amber-400">Trang ${m.page}</div>
+                        ${m.note ? `<div class="text-slate-600 dark:text-slate-300 break-words mt-0.5">${esc(m.note)}</div>` : `<div class="text-slate-400 italic">Không có ghi chú</div>`}
+                      </button>
+                      <button type="button" data-del-mark="${m.page}" class="dk-mark-del text-rose-500 hover:text-rose-700 font-bold px-1">✕</button>
+                    </div>
+                  `).join('')}
+                `;
+                document.getElementById('dkAddMarkForm').addEventListener('submit', (e) => {
+                  e.preventDefault();
+                  const note = document.getElementById('dkMarkNoteInp').value.trim();
+                  const next = _dkLoadBookmarks(book.id).filter(x => x.page !== curPage);
+                  next.push({ page: curPage, note, at: Date.now() });
+                  _dkSaveBookmarks(book.id, next);
+                  showToast(`Đã lưu dấu trang ${curPage}!`, 'ok');
+                  updateBookmarkIcon();
+                  renderDrawer();
+                });
+                drawerBody.querySelectorAll('.dk-mark-jump').forEach(btn => btn.addEventListener('click', () => {
+                  renderPage(parseInt(btn.dataset.jumpPage, 10));
+                  stage.scrollTop = 0;
+                }));
+                drawerBody.querySelectorAll('.dk-mark-del').forEach(btn => btn.addEventListener('click', () => {
+                  const p = parseInt(btn.dataset.delMark, 10);
+                  _dkSaveBookmarks(book.id, _dkLoadBookmarks(book.id).filter(x => x.page !== p));
+                  updateBookmarkIcon();
+                  renderDrawer();
+                }));
+              } else {
+                drawerBody.innerHTML = `
+                  <form id="dkPdfSearchForm" class="flex gap-1.5">
+                    <input type="text" id="dkPdfSearchInp" value="${esc(lastSearchQuery)}" placeholder="Nhập từ khóa (có dấu hoặc không dấu)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+                    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white font-bold text-xs shrink-0">Tìm</button>
+                  </form>
+                  <div id="dkPdfSearchStatus" class="text-[11px] text-slate-500"></div>
+                  <div id="dkPdfSearchResults" class="space-y-1.5"></div>
+                `;
+                const resBox = document.getElementById('dkPdfSearchResults');
+                const statusBox = document.getElementById('dkPdfSearchStatus');
+                const paintResults = () => {
+                  if (!lastSearchResults.length) {
+                    resBox.innerHTML = lastSearchQuery ? `<p class="text-slate-400 text-center py-3">Chưa thấy kết quả.</p>` : '';
+                    return;
+                  }
+                  resBox.innerHTML = lastSearchResults.map(r => `
+                    <button type="button" data-jump-page="${r.page}" class="dk-sr-jump w-full text-left p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors">
+                      <div class="font-mono font-extrabold text-sky-700 dark:text-sky-300">Trang ${r.page}</div>
+                      <div class="text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5">${esc(r.snippet)}</div>
+                    </button>
+                  `).join('');
+                  resBox.querySelectorAll('.dk-sr-jump').forEach(btn => btn.addEventListener('click', () => {
+                    renderPage(parseInt(btn.dataset.jumpPage, 10));
+                    stage.scrollTop = 0;
+                  }));
+                };
+                paintResults();
+
+                document.getElementById('dkPdfSearchForm').addEventListener('submit', async (e) => {
+                  e.preventDefault();
+                  const term = document.getElementById('dkPdfSearchInp').value.trim();
+                  lastSearchQuery = term;
+                  lastSearchResults = [];
+                  paintResults();
+                  if (!term) return;
+                  if (!pdfDoc) {
+                    statusBox.textContent = iframeFallbackEl
+                      ? 'Tìm chữ toàn văn cần mở qua GitHub Pages / máy chủ web (PDF.js).'
+                      : 'Sách đang tải, bạn thử bấm Tìm lại sau vài giây nhé...';
+                    return;
+                  }
+                  const token = ++_dkSearchAbortToken;
+                  const needleNorm = _dkStripDiacritics(term);
+                  const setStopBtn = (msg) => {
+                    statusBox.innerHTML = `${msg} <button type="button" id="dkCancelSearchBtn" class="text-rose-600 underline ml-1">Dừng</button>`;
+                    const cb = document.getElementById('dkCancelSearchBtn');
+                    if (cb) cb.addEventListener('click', () => { _dkSearchAbortToken++; statusBox.textContent = 'Đã dừng tìm kiếm.'; });
+                  };
+                  setStopBtn('Đang quét...');
+
+                  for (let p = 1; p <= totalPages; p++) {
+                    if (token !== _dkSearchAbortToken) return;
+                    if (p === 1 || p % 5 === 0 || p === totalPages) {
+                      setStopBtn(`Đang quét trang ${p}/${totalPages} (${lastSearchResults.length} kết quả)...`);
+                    }
+                    try {
+                      const pg = await pdfDoc.getPage(p);
+                      const tc = await pg.getTextContent();
+                      const fullText = tc.items.map(it => it.str).join(' ').replace(/\s+/g, ' ');
+                      const normText = _dkStripDiacritics(fullText);
+                      const pos = normText.indexOf(needleNorm);
+                      if (pos !== -1) {
+                        const start = Math.max(0, pos - 35);
+                        const end = Math.min(fullText.length, pos + term.length + 65);
+                        lastSearchResults.push({ page: p, snippet: (start > 0 ? '…' : '') + fullText.slice(start, end) + (end < fullText.length ? '…' : '') });
+                        paintResults();
+                      }
+                    } catch {}
+                    if (p % 4 === 0) await new Promise(r => setTimeout(r, 0));
+                    if (lastSearchResults.length >= 60) break;
+                  }
+                  if (token === _dkSearchAbortToken) {
+                    statusBox.textContent = `Hoàn tất: tìm thấy ${lastSearchResults.length} trang phù hợp.`;
+                  }
+                });
+              }
+            };
+
+            const goPrev = () => { const step = (curSpread === 2 && window.innerWidth >= 1024) ? 2 : 1; if (curPage > 1) { renderPage(curPage - step); stage.scrollTop = 0; } };
+            const goNext = () => { const step = (curSpread === 2 && window.innerWidth >= 1024) ? 2 : 1; if (curPage < totalPages) { renderPage(curPage + step); stage.scrollTop = 0; } };
+
+            // Wire ALL toolbar buttons right now!
+            toggleDrawerBtn.addEventListener('click', () => setDrawerOpen(!bs.drawerOpen));
+            closeDrawerBtn.addEventListener('click', () => setDrawerOpen(false));
+            root.querySelectorAll('.dk-dtab-btn').forEach(btn => btn.addEventListener('click', () => { bs.drawerTab = btn.dataset.dtab; renderDrawer(); }));
+
+            document.getElementById('dkPdfPrevBtn').addEventListener('click', goPrev);
+            document.getElementById('dkPdfNextBtn').addEventListener('click', goNext);
+            document.getElementById('dkPdfPrevBtn2').addEventListener('click', () => { goPrev(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+            document.getElementById('dkPdfNextBtn2').addEventListener('click', () => { goNext(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+            pageInput.addEventListener('change', () => {
+              const v = parseInt(pageInput.value, 10);
+              if (!isNaN(v)) { renderPage(v); stage.scrollTop = 0; }
+            });
+            scrubber.addEventListener('input', () => {
+              const v = parseInt(scrubber.value, 10);
+              if (!isNaN(v) && bottomLbl) bottomLbl.textContent = `Trang ${v} / ${totalPages} (${Math.round(v * 100 / totalPages)}%)`;
+            });
+            scrubber.addEventListener('change', () => {
+              const v = parseInt(scrubber.value, 10);
+              if (!isNaN(v)) { renderPage(v); stage.scrollTop = 0; }
+            });
+
+            document.getElementById('dkPdfZoomOutBtn').addEventListener('click', () => {
+              curZoom = Math.max(0.6, Math.round((curZoom - 0.15) * 100) / 100);
+              bs.pdfZoom = curZoom; renderPage(curPage);
+            });
+            document.getElementById('dkPdfZoomInBtn').addEventListener('click', () => {
+              curZoom = Math.min(2.4, Math.round((curZoom + 0.15) * 100) / 100);
+              bs.pdfZoom = curZoom; renderPage(curPage);
+            });
+            if (fitBtn) {
+              fitBtn.addEventListener('click', () => {
+                curFit = curFit === 'page' ? 'width' : 'page';
+                bs.pdfFit = curFit;
+                fitBtn.textContent = curFit === 'page' ? 'Vừa trang' : 'Vừa ngang';
+                curZoom = 1.0; bs.pdfZoom = 1.0;
+                renderPage(curPage);
+              });
+            }
+            if (spreadBtn) {
+              spreadBtn.addEventListener('click', () => {
+                curSpread = curSpread === 2 ? 1 : 2;
+                bs.pdfSpread = curSpread;
+                spreadBtn.textContent = curSpread === 2 ? '2 trang' : '1 trang';
+                spreadBtn.className = `hidden lg:inline-flex px-2 py-1.5 rounded-lg border ${curSpread === 2 ? 'bg-sky-600 text-white border-sky-600' : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'} text-[11px] font-bold`;
+                renderPage(curPage);
+              });
+            }
+            bookmarkBtn.addEventListener('click', () => {
+              const marks = _dkLoadBookmarks(book.id);
+              const idx = marks.findIndex(m => m.page === curPage);
+              if (idx >= 0) {
+                marks.splice(idx, 1);
+                showToast(`Đã bỏ đánh dấu trang ${curPage}.`, 'info');
+              } else {
+                marks.push({ page: curPage, note: '', at: Date.now() });
+                showToast(`Đã đánh dấu trang ${curPage}!`, 'ok');
+              }
+              _dkSaveBookmarks(book.id, marks);
+              updateBookmarkIcon();
+              if (bs.drawerOpen && bs.drawerTab === 'marks') renderDrawer();
+            });
+
+            root.querySelectorAll('.dk-rtheme-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                bs.theme = btn.dataset.rtheme;
+                stage.classList.remove('dk-pdf-stage-light', 'dk-pdf-stage-sepia', 'dk-pdf-stage-dark', 'dk-pdf-theme-light', 'dk-pdf-theme-sepia', 'dk-pdf-theme-dark');
+                stage.classList.add(`dk-pdf-stage-${bs.theme}`, `dk-pdf-theme-${bs.theme}`);
+                root.querySelectorAll('.dk-rtheme-btn').forEach(b2 => {
+                  const t = b2.dataset.rtheme;
+                  const act = t === bs.theme;
+                  b2.className = `dk-rtheme-btn px-2 py-1.5 text-[11px] font-bold ${
+                    act
+                      ? (t === 'sepia' ? 'bg-amber-600 text-white' : (t === 'dark' ? 'bg-slate-800 text-white' : 'bg-sky-600 text-white'))
+                      : (t === 'sepia' ? 'bg-[#fbf0d9] text-[#433422]' : (t === 'dark' ? 'bg-slate-900 text-slate-200' : 'bg-white text-slate-700'))
+                  }`;
+                });
+              });
+            });
+
+            fsBtn.addEventListener('click', () => {
+              const shell = document.getElementById('dkBookReaderShell');
+              if (!document.fullscreenElement && shell && shell.requestFullscreen) shell.requestFullscreen().catch(() => {});
+              else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            });
+
+            // Mobile swipe left/right
+            let touchX = 0, touchY = 0;
+            stage.addEventListener('touchstart', (e) => {
+              if (e.touches && e.touches.length === 1) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }
+            }, { passive: true });
+            stage.addEventListener('touchend', (e) => {
+              if (!e.changedTouches || e.changedTouches.length !== 1 || curZoom > 1.25) return;
+              const dx = e.changedTouches[0].clientX - touchX;
+              const dy = e.changedTouches[0].clientY - touchY;
+              if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+                if (dx < 0) goNext(); else goPrev();
+              }
+            }, { passive: true });
+
+            // Keyboard shortcuts + auto-refit on fullscreen/resize
+            _dkReaderKeyHandler = (e) => {
+              const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+              if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+              if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
+              else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goPrev(); }
+              else if (e.key === '+' || e.key === '=') { e.preventDefault(); curZoom = Math.min(2.4, Math.round((curZoom + 0.15) * 100) / 100); bs.pdfZoom = curZoom; renderPage(curPage); }
+              else if (e.key === '-') { e.preventDefault(); curZoom = Math.max(0.6, Math.round((curZoom - 0.15) * 100) / 100); bs.pdfZoom = curZoom; renderPage(curPage); }
+              else if (e.key.toLowerCase() === 'b') { bookmarkBtn.click(); }
+              else if (e.key.toLowerCase() === 'f') { fsBtn.click(); }
+            };
+            document.addEventListener('keydown', _dkReaderKeyHandler);
+
+            let resizeTmr = null;
+            _dkReaderResizeHandler = () => {
+              clearTimeout(resizeTmr);
+              resizeTmr = setTimeout(() => { if (pdfDoc) renderPage(curPage); }, 180);
+            };
+            window.addEventListener('resize', _dkReaderResizeHandler);
+
+            _dkReaderFsHandler = () => {
+              setTimeout(() => { if (pdfDoc) renderPage(curPage); }, 120);
+            };
+            document.addEventListener('fullscreenchange', _dkReaderFsHandler);
+
+            if (bs.drawerOpen) renderDrawer();
+
+            // Load PDF asynchronously with resilient Blob Worker & ArrayBuffer fallback
+            (async () => {
+              try {
+                const pdfjsLib = await _dkEnsurePdfJs();
+                if (_dkPdfDocCache.has(book.pdfUrl)) {
+                  pdfDoc = _dkPdfDocCache.get(book.pdfUrl);
+                } else {
+                  pdfDoc = await _dkOpenPdfDocument(pdfjsLib, book.pdfUrl, (prog) => {
+                    if (prog && prog.total > 0 && loadBarWrap && loadBar) {
+                      loadBarWrap.classList.remove('hidden');
+                      loadBar.style.width = `${Math.min(100, Math.round(prog.loaded * 100 / prog.total))}%`;
+                    }
+                  });
+                  if (!String(book.pdfUrl || '').startsWith('data:')) {
+                    _dkPdfDocCache.set(book.pdfUrl, pdfDoc);
+                  }
+                }
+
+                // Abort if user already navigated away while loading
+                if (!document.getElementById('dkPdfCanvas')) return;
+
+                totalPages = pdfDoc.numPages;
+                if (totalLbl) totalLbl.textContent = String(totalPages);
+                if (pageInput) pageInput.max = String(totalPages);
+                if (scrubber) scrubber.max = String(totalPages);
+
+                // Extract native PDF bookmarks if available
+                try {
+                  const nativeOl = await pdfDoc.getOutline();
+                  if (Array.isArray(nativeOl) && nativeOl.length) {
+                    const extracted = [];
+                    const walk = async (items, lvl) => {
+                      for (const it of items) {
+                        let pno = null;
+                        try {
+                          let dest = it.dest;
+                          if (typeof dest === 'string') dest = await pdfDoc.getDestination(dest);
+                          if (Array.isArray(dest) && dest[0]) pno = (await pdfDoc.getPageIndex(dest[0])) + 1;
+                        } catch {}
+                        if (pno) extracted.push({ level: Math.min(lvl, 2), title: String(it.title || '').trim(), page: pno });
+                        if (Array.isArray(it.items) && it.items.length) await walk(it.items, lvl + 1);
+                      }
+                    };
+                    await walk(nativeOl, 0);
+                    if (extracted.length >= tocList.length) tocList = extracted;
+                  }
+                } catch {}
+
+                if (bs.drawerOpen) renderDrawer();
+                await renderPage(curPage);
+              } catch (err) {
+                console.warn('[DKSCHOOL PDF Reader] Fallback to inline iframe:', err);
+                if (!document.getElementById('dkPdfCanvasStage')) return;
+                const hint = location.protocol === 'file:'
+                  ? '<div class="w-full mb-2 px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">Bạn đang mở từ file cục bộ (file://). Đẩy lên GitHub Pages hoặc dùng Live Server để kích hoạt đủ 100% tính năng PDF.js (Tìm chữ, 2 trang, Zoom).</div>'
+                  : '';
+                stage.innerHTML = `${hint}<iframe id="dkPdfFallbackIframe" src="${esc(book.pdfUrl)}#page=${curPage}&toolbar=0&navpanes=0" class="w-full h-[78vh] min-h-[540px] bg-white rounded-xl" title="${esc(book.title)}"></iframe>`;
+                iframeFallbackEl = document.getElementById('dkPdfFallbackIframe');
+              }
+            })();
+            return;
+          }
+
+          // --- E-BOOK MULTI-CHAPTER READER ---
+          const chapters = Array.isArray(book.chapters) && book.chapters.length ? book.chapters : [{ title: 'Nội dung', content: 'Chưa có nội dung.' }];
+          const chIdx = Math.max(0, Math.min((bs.chapterIdx !== undefined ? bs.chapterIdx : (savedProg.chapterIdx || 0)), chapters.length - 1));
+          const curCh = chapters[chIdx];
+          _dkSaveBookProgress(book.id, { chapterIdx: chIdx, total: chapters.length });
+
+          const readerThemeCls = bs.theme === 'sepia'
+            ? 'bg-[#fbf0d9] text-[#433422] border-[#e8d5b5]'
+            : (bs.theme === 'dark' ? 'bg-slate-900 text-slate-100 border-slate-700' : 'bg-white text-slate-800 border-slate-200');
+
+          const formatChapterHtml = (txt) => String(txt || '').split(/\n{2,}/).map(para => {
+            const p = para.trim();
+            if (!p) return '';
+            if (p.startsWith('### ')) return `<h3>${esc(p.slice(4))}</h3>`;
+            return `<p class="mb-4 leading-relaxed whitespace-pre-line">${renderRichMathHtml(p)}</p>`;
+          }).join('');
+
+          root.innerHTML = `
+            <div class="space-y-4 animate-fade">
+              <div class="glass-panel rounded-2xl p-3 sm:p-4 border border-sky-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-30">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <button type="button" id="dkBookBackBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold shrink-0">← Kệ sách</button>
+                  <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">${esc(book.title)}</h1>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Tác giả: <strong>${esc(book.author || 'DKSchool')}</strong> · Chương ${chIdx + 1}/${chapters.length}</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="dkFontDecBtn" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold">A-</button>
+                  <span class="text-xs font-mono font-bold px-1">${bs.fontSize}px</span>
+                  <button type="button" id="dkFontIncBtn" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold">A+</button>
+                  <button type="button" data-rtheme="light" class="dk-rtheme-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${bs.theme === 'light' ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-700 border-slate-200'}">Sáng</button>
+                  <button type="button" data-rtheme="sepia" class="dk-rtheme-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${bs.theme === 'sepia' ? 'bg-amber-600 text-white border-amber-600' : 'bg-[#fbf0d9] text-[#433422] border-[#e8d5b5]'}">Vàng</button>
+                  <button type="button" data-rtheme="dark" class="dk-rtheme-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${bs.theme === 'dark' ? 'bg-slate-800 text-white border-slate-600' : 'bg-slate-900 text-slate-200 border-slate-700'}">Tối</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <aside class="lg:col-span-3 glass-panel rounded-2xl p-4 border border-sky-100 dark:border-slate-800 space-y-2 lg:sticky lg:top-36">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">Mục lục (${chapters.length} chương)</div>
+                  <div class="space-y-1 max-h-[60vh] overflow-y-auto pr-1">
+                    ${chapters.map((c, idx) => `<button type="button" data-ch-idx="${idx}" class="dk-ch-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${idx === chIdx ? 'bg-sky-600 text-white shadow-sm' : 'hover:bg-sky-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'}">${esc(c.title || ('Chương ' + (idx + 1)))}</button>`).join('')}
+                  </div>
+                </aside>
+                <article id="dkBookReaderContent" class="lg:col-span-9 rounded-3xl p-6 sm:p-10 border shadow-sm transition-colors ${readerThemeCls}" style="font-size:${bs.fontSize}px">
+                  <h2 class="text-xl sm:text-2xl font-extrabold mb-6 pb-3 border-b border-current/15">${esc(curCh.title || ('Chương ' + (chIdx + 1)))}</h2>
+                  <div class="dk-book-prose">${formatChapterHtml(curCh.content)}</div>
+                  <div class="mt-8 pt-4 border-t border-current/15 flex items-center justify-between gap-3">
+                    <button type="button" id="dkPrevChBtn" ${chIdx === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-current/20 disabled:opacity-35">← Chương trước</button>
+                    <span class="text-xs font-mono opacity-75">Chương ${chIdx + 1} / ${chapters.length}</span>
+                    <button type="button" id="dkNextChBtn" ${chIdx >= chapters.length - 1 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white disabled:opacity-35">Chương tiếp →</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+          `;
+          document.getElementById('dkBookBackBtn').addEventListener('click', () => { bs.readingBookId = null; renderBookLibrary(root); });
+          const rContent = document.getElementById('dkBookReaderContent');
+          if (rContent && typeof renderMathInContainer === 'function') renderMathInContainer(rContent);
+          document.getElementById('dkFontDecBtn').addEventListener('click', () => { bs.fontSize = Math.max(13, bs.fontSize - 1); renderBookLibrary(root); });
+          document.getElementById('dkFontIncBtn').addEventListener('click', () => { bs.fontSize = Math.min(24, bs.fontSize + 1); renderBookLibrary(root); });
+          root.querySelectorAll('.dk-rtheme-btn').forEach(b => b.addEventListener('click', () => { bs.theme = b.dataset.rtheme; renderBookLibrary(root); }));
+          root.querySelectorAll('.dk-ch-btn').forEach(b => b.addEventListener('click', () => { bs.chapterIdx = Number(b.dataset.chIdx); renderBookLibrary(root); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+          document.getElementById('dkPrevChBtn').addEventListener('click', () => { if (chIdx > 0) { bs.chapterIdx = chIdx - 1; renderBookLibrary(root); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+          document.getElementById('dkNextChBtn').addEventListener('click', () => { if (chIdx < chapters.length - 1) { bs.chapterIdx = chIdx + 1; renderBookLibrary(root); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+          return;
+        }
+
+        // =====================================================================
+        // MODE 1: BOOKSHELF / DIGITAL LIBRARY SHOWCASE
+        // =====================================================================
+        const totalBooks = books.length;
+        const totalLibraryPages = books.reduce((sum, b) => sum + (Number(b.pages) || 0), 0);
+        const readingCount = books.filter(b => _dkIsBookReading(b, progressMap[b.id])).length;
+        const favCount = books.filter(b => favsSet.has(b.id)).length;
+        const isAdmin = _dkCanManageAllBooks();
+
+        const featuredBook = books.find(b => b.featured) || books[0] || null;
+        const fp = featuredBook ? (progressMap[featuredBook.id] || {}) : {};
+        const featCur = featuredBook && featuredBook.format === 'pdf' ? (Number(fp.page) || 0) : 0;
+        const featPct = (featuredBook && featuredBook.pages && featCur > 0) ? Math.min(100, Math.round(featCur * 100 / featuredBook.pages)) : 0;
+
+        // Filter & sort
+        const qNorm = _dkStripDiacritics((bs.search || '').trim());
+        let filtered = books.filter(b => {
+          if (bs.category === '__fav__' && !favsSet.has(b.id)) return false;
+          else if (bs.category === '__reading__' && !_dkIsBookReading(b, progressMap[b.id])) return false;
+          else if (!['all', '__fav__', '__reading__'].includes(bs.category) && b.category !== bs.category) return false;
+          if (qNorm) {
+            const hay = _dkStripDiacritics([b.title, b.subtitle, b.author, b.category, b.description, b.code, (b.tags || []).join(' ')].join(' '));
+            if (!hay.includes(qNorm)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (bs.sort === 'newest') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+          if (bs.sort === 'title') return String(a.title || '').localeCompare(String(b.title || ''), 'vi');
+          if (bs.sort === 'pages') return (Number(b.pages) || 0) - (Number(a.pages) || 0);
+          return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        });
+
+        const editingBook = bs.editingBookId ? books.find(b => b.id === bs.editingBookId) : null;
+        const detailBook = bs.detailBookId ? books.find(b => b.id === bs.detailBookId) : null;
+        const showAddModal = Boolean(editingBook || bs.addModalOpen);
+
+        root.innerHTML = `
+          <div class="space-y-6 animate-fade">
+            <!-- Flagship Hero Spotlight -->
+            <section class="hero-mesh rounded-3xl text-white p-5 sm:p-7 lg:p-8 shadow-lg">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-3.5 max-w-2xl">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold uppercase tracking-wider">Tủ sách DKSchool · Đọc trực tuyến</span>
+                    ${featuredBook && featuredBook.category ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-200/35 text-[11px] font-bold">${esc(featuredBook.category)}</span>` : ''}
+                    ${featuredBook && featuredBook.edition ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-400/20 border border-sky-200/30 text-[11px] font-bold">${esc(featuredBook.edition)}</span>` : ''}
+                  </div>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                    ${featuredBook ? esc(featuredBook.title) : 'Thư viện Sách &amp; Giáo trình DKSchool'}
+                  </h1>
+                  <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
+                    ${featuredBook ? esc(featuredBook.description) : 'Không gian lưu trữ và đọc trực tiếp các đầu sách, giáo trình, sổ tay do DKSchool thiết kế và xuất bản.'}
+                  </p>
+                  ${featuredBook ? `
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sky-100/95 font-semibold">
+                      <span>Tác giả: <strong class="text-white">${esc(featuredBook.author || 'DKSchool')}</strong></span>
+                      ${featuredBook.pages ? `<span>· ${featuredBook.pages} trang</span>` : ''}
+                      ${featuredBook.fileSizeMB ? `<span>· ${featuredBook.fileSizeMB} MB</span>` : ''}
+                      <span>· Đọc trực tiếp trên trang</span>
+                    </div>
+                    ${featPct > 0 ? `
+                      <div class="max-w-sm space-y-1 pt-0.5">
+                        <div class="flex justify-between text-[11px] font-bold text-sky-100"><span>Đang đọc dở: Trang ${featCur} / ${featuredBook.pages}</span><span class="font-mono">${featPct}%</span></div>
+                        <div class="h-1.5 rounded-full bg-white/20 overflow-hidden"><div class="h-full bg-sky-300 rounded-full" style="width:${featPct}%"></div></div>
+                      </div>` : ''}
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button type="button" data-read-book="${esc(featuredBook.id)}" class="dk-read-book-trigger px-5 py-2.5 rounded-2xl bg-white text-sky-900 hover:bg-sky-50 font-extrabold text-xs sm:text-sm shadow-md transition-colors">${featCur > 1 ? 'Tiếp tục đọc (Tr. ' + featCur + ')' : 'Đọc trực tiếp ngay'}</button>
+                      <button type="button" data-detail-book="${esc(featuredBook.id)}" class="dk-detail-book-btn px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-xs sm:text-sm transition-colors">Xem thông tin &amp; Mục lục</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Right: 3D Featured Book Cover -->
+                ${featuredBook && featuredBook.coverImage ? `
+                  <div class="flex justify-center lg:justify-end shrink-0">
+                    <div data-read-book="${esc(featuredBook.id)}" class="dk-read-book-trigger dk-book-cover-3d cursor-pointer w-32 sm:w-40 lg:w-48 aspect-[210/297] rounded-xl overflow-hidden bg-white border-2 border-white/70 hover:scale-[1.03] transition-transform">
+                      <img src="${esc(featuredBook.coverImage)}" alt="${esc(featuredBook.title)}" class="w-full h-full object-contain" />
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Library Stats & CMS Bar -->
+              <div class="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-sky-100">
+                  <span><strong class="text-white font-mono text-sm">${totalBooks}</strong> đầu sách</span>
+                  <span><strong class="text-white font-mono text-sm">${totalLibraryPages}</strong> trang</span>
+                  <span><strong class="text-white font-mono text-sm">${readingCount}</strong> đang đọc</span>
+                  <span><strong class="text-white font-mono text-sm">${favCount}</strong> yêu thích</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="dkAddBookOpenBtn" class="px-3.5 py-1.5 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-extrabold shadow-sm">+ Đăng sách mới</button>
+                  <button type="button" id="dkImportBooksJsonBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold">Nhập JSON</button>
+                  <button type="button" id="dkExportCatalogBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold">Xuất catalog.json</button>
+                  ${!isAdmin ? `<button type="button" id="dkBookAdminLoginBtn" title="Đăng nhập Admin để sửa/xóa sách gốc trên kệ" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-sky-100 text-xs font-semibold transition-colors">Admin</button>` : ''}
+                </div>
+              </div>
+              <input type="file" id="dkImportJsonFileInp" accept="application/json,.json" class="hidden" />
+            </section>
+
+            <!-- Search, Shelf Filters, Sort & View Mode -->
+            <section class="glass-panel rounded-2xl p-3.5 sm:p-4 border border-sky-100 dark:border-slate-800 space-y-3">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="relative flex-1 max-w-md">
+                  <input type="text" id="dkBookSearchInput" value="${esc(bs.search)}" placeholder="Tìm tên sách, tác giả, từ khóa (LaTeX, TikZ, kỹ năng...)" class="w-full pl-3.5 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                  ${bs.search ? `<button type="button" id="dkClearBookSearchBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <select id="dkBookSortSelect" aria-label="Sắp xếp" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <option value="featured" ${bs.sort === 'featured' ? 'selected' : ''}>Sắp xếp: Nổi bật</option>
+                    <option value="newest" ${bs.sort === 'newest' ? 'selected' : ''}>Mới nhất</option>
+                    <option value="title" ${bs.sort === 'title' ? 'selected' : ''}>Tên A → Z</option>
+                    <option value="pages" ${bs.sort === 'pages' ? 'selected' : ''}>Nhiều trang nhất</option>
+                  </select>
+                  <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900">
+                    <button type="button" data-vmode="grid" title="Dạng kệ bìa" class="dk-vmode-btn px-2.5 py-2 text-xs font-bold ${bs.viewMode === 'grid' ? 'bg-sky-600 text-white' : 'text-slate-600 dark:text-slate-300'}">Lưới</button>
+                    <button type="button" data-vmode="list" title="Dạng danh sách" class="dk-vmode-btn px-2.5 py-2 text-xs font-bold ${bs.viewMode === 'list' ? 'bg-sky-600 text-white' : 'text-slate-600 dark:text-slate-300'}">Danh sách</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${[
+                  { id: 'all', label: `Tất cả (${totalBooks})` },
+                  { id: '__reading__', label: `Đang đọc (${readingCount})` },
+                  { id: '__fav__', label: `★ Yêu thích (${favCount})` },
+                  ...DK_BOOK_CATEGORIES.map(c => ({ id: c, label: `${c} (${books.filter(b => b.category === c).length})` }))
+                ].map(item => {
+                  const active = bs.category === item.id;
+                  return `<button type="button" data-book-cat="${esc(item.id)}" class="dk-book-cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${active ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-sky-300'}">${esc(item.label)}</button>`;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- Bookshelf Listing -->
+            ${filtered.length === 0 ? `
+              <section class="glass-panel rounded-3xl p-12 text-center border border-sky-100 dark:border-slate-800 space-y-3">
+                <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Không có cuốn sách nào khớp với bộ lọc hiện tại.</p>
+                <button type="button" id="dkResetBookFilterBtn" class="px-4 py-2 rounded-xl border border-sky-200 dark:border-slate-700 text-sky-700 dark:text-sky-300 text-xs font-bold hover:bg-sky-50 dark:hover:bg-slate-800">Xem tất cả sách</button>
+              </section>
+            ` : (bs.viewMode === 'list'
+              ? `<section class="space-y-3">${filtered.map(b => _dkRenderBookCardHtml(b, progressMap[b.id], favsSet.has(b.id), 'list')).join('')}</section>`
+              : `<section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">${filtered.map(b => _dkRenderBookCardHtml(b, progressMap[b.id], favsSet.has(b.id), 'grid')).join('')}</section>`)}
+          </div>
+
+          <!-- Modal: Book Detail, Metadata, Interactive TOC & BibTeX -->
+          ${detailBook ? `
+            <div id="dkBookDetailModal" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl p-5 sm:p-6 shadow-2xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">${esc(detailBook.category || 'Kỹ năng')} · ${esc(detailBook.edition || ('Năm ' + (detailBook.year || 2026)))}</div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">${esc(detailBook.title)}</h2>
+                  </div>
+                  <button type="button" id="dkCloseDetailModalBtn" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-500 shrink-0">✕</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
+                  <div class="sm:col-span-4 flex flex-col items-center gap-3">
+                    <div class="dk-book-cover-3d w-full max-w-[200px] aspect-[210/297] rounded-xl overflow-hidden bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                      ${detailBook.coverImage ? `<img src="${esc(detailBook.coverImage)}" alt="${esc(detailBook.title)}" class="w-full h-full object-contain" />` : `<div class="p-4 text-center font-bold text-slate-600">${esc(detailBook.title)}</div>`}
+                    </div>
+                    <button type="button" data-read-book="${esc(detailBook.id)}" class="dk-read-book-trigger w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">Đọc trực tiếp ngay</button>
+                    <button type="button" id="dkCopyBibtexBtn" class="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold">Sao chép trích dẫn BibTeX</button>
+                  </div>
+
+                  <div class="sm:col-span-8 space-y-4 text-xs sm:text-sm">
+                    <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${esc(detailBook.description || '')}</p>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="text-slate-400 block">Tác giả</span><strong class="text-slate-800 dark:text-slate-100">${esc(detailBook.author || 'DKSchool')}</strong></div>
+                      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="text-slate-400 block">Sở hữu bản quyền</span><strong class="text-slate-800 dark:text-slate-100">${esc(detailBook.publisher || 'DKSchool')}</strong></div>
+                      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="text-slate-400 block">Quy cách</span><strong class="text-slate-800 dark:text-slate-100">${esc(detailBook.sizeLabel || 'Khổ A4')}${detailBook.pages ? ` · ${detailBook.pages} trang` : ''}</strong></div>
+                      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><span class="text-slate-400 block">Mã sách / Phát hành</span><strong class="font-mono text-slate-800 dark:text-slate-100">${esc(detailBook.code || '—')} · ${_dkFormatDateShort(detailBook.createdAt)}</strong></div>
+                    </div>
+                    ${Array.isArray(detailBook.tags) && detailBook.tags.length ? `<div class="flex flex-wrap gap-1.5">${detailBook.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 text-[11px] font-bold">#${esc(t)}</span>`).join('')}</div>` : ''}
+
+                    ${Array.isArray(detailBook.toc) && detailBook.toc.length ? `
+                      <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">Mục lục (nhấn để mở thẳng trang)</div>
+                        <div class="max-h-56 overflow-y-auto pr-1 space-y-1">
+                          ${detailBook.toc.map(it => `
+                            <button type="button" data-open-book="${esc(detailBook.id)}" data-open-page="${it.page}" class="dk-detail-toc-jump w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 text-xs transition-colors">
+                              <span class="truncate ${it.level === 0 ? 'font-extrabold text-slate-900 dark:text-white' : (it.level === 1 ? 'pl-3 font-semibold text-slate-700 dark:text-slate-300' : 'pl-6 text-slate-500')}">${esc(it.title)}</span>
+                              <span class="font-mono text-[11px] text-sky-700 dark:text-sky-300 shrink-0">Tr. ${it.page}</span>
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Modal: Add / Edit Book Studio -->
+          ${showAddModal ? `
+            <div id="dkAddBookModal" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${editingBook ? 'Chỉnh sửa thông tin sách' : 'Đăng sách mới lên Thư viện DKSchool'}</h2>
+                  <button type="button" id="dkCloseBookModalBtn" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center font-bold text-slate-500">✕</button>
+                </div>
+                <form id="dkAddBookForm" class="space-y-3.5 text-xs sm:text-sm">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block font-bold mb-1">Tên cuốn sách *</label>
+                      <input type="text" id="dkBkTitle" required value="${editingBook ? esc(editingBook.title) : ''}" placeholder="VD: Giáo trình Python Thực Chiến Tập 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" />
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Tác giả</label>
+                      <input type="text" id="dkBkAuthor" value="${editingBook ? esc(editingBook.author || '') : 'Phạm Lê Trường Khánh'}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="col-span-2 sm:col-span-1">
+                      <label class="block font-bold mb-1">Danh mục</label>
+                      <select id="dkBkCat" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                        ${DK_BOOK_CATEGORIES.map(c => `<option value="${c}" ${editingBook && editingBook.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Mã sách</label>
+                      <input type="text" id="dkBkCode" value="${editingBook ? esc(editingBook.code || '') : ''}" placeholder="DK-BK-02" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono" />
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Năm</label>
+                      <input type="number" id="dkBkYear" value="${editingBook ? esc(editingBook.year || 2026) : 2026}" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono" />
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Số trang</label>
+                      <input type="number" id="dkBkPages" min="0" value="${editingBook && editingBook.pages ? esc(editingBook.pages) : ''}" placeholder="Tự đo" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block font-bold mb-1">Từ khóa (cách nhau dấu phẩy)</label>
+                      <input type="text" id="dkBkTags" value="${editingBook && Array.isArray(editingBook.tags) ? esc(editingBook.tags.join(', ')) : ''}" placeholder="Kỹ năng, LaTeX, TikZ" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+                    </div>
+                    <div>
+                      <label class="block font-bold mb-1">Ảnh bìa (tự nén WebP hoặc URL)</label>
+                      <input type="file" id="dkBkCoverFile" accept="image/*" class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-50 file:text-sky-700 file:font-bold" />
+                      <input type="text" id="dkBkCoverUrl" value="${editingBook && editingBook.coverImage && !String(editingBook.coverImage).startsWith('data:') ? esc(editingBook.coverImage) : ''}" placeholder="Hoặc đường dẫn: books/bia.webp" class="mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px]" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">Mô tả nội dung</label>
+                    <textarea id="dkBkDesc" rows="2" placeholder="Giới thiệu điểm nổi bật của cuốn sách..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">${editingBook ? esc(editingBook.description || '') : ''}</textarea>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-4 text-xs font-bold">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="dkBkFeatured" ${editingBook && editingBook.featured ? 'checked' : ''} class="accent-sky-600" /> Đặt làm sách Nổi bật (Hero Banner)</label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="dkBkAllowDl" ${editingBook && editingBook.allowDownload ? 'checked' : ''} class="accent-emerald-600" /> Cho phép người đọc tải PDF</label>
+                  </div>
+
+                  <div class="p-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border border-sky-100 dark:border-slate-700 space-y-3">
+                    <div class="flex flex-wrap items-center gap-4 font-bold text-xs">
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="dkBkFormat" value="pdf" ${!editingBook || editingBook.format === 'pdf' ? 'checked' : ''} class="accent-sky-600" />
+                        <span>Sách PDF (Đọc trực tiếp bằng PDF.js)</span>
+                      </label>
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="dkBkFormat" value="ebook" ${editingBook && editingBook.format === 'ebook' ? 'checked' : ''} class="accent-sky-600" />
+                        <span>Sách điện tử đa chương (E-Book)</span>
+                      </label>
+                    </div>
+
+                    <div id="dkBkPdfGroup" class="${editingBook && editingBook.format === 'ebook' ? 'hidden' : ''} space-y-2">
+                      <div>
+                        <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Cách 1: Tải file PDF từ máy (&lt; 3,5 MB — tự nhận diện số trang)</label>
+                        <input type="file" id="dkBkPdfFile" accept="application/pdf" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-100 file:text-sky-800 file:font-bold" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Cách 2: Đường dẫn PDF trong repo GitHub hoặc HTTPS CDN (cho sách nặng)</label>
+                        <input type="text" id="dkBkPdfUrl" value="${editingBook && editingBook.format === 'pdf' && !String(editingBook.pdfUrl || '').startsWith('data:') ? esc(editingBook.pdfUrl || '') : ''}" placeholder="VD: books/ten-sach.pdf hoặc https://..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" />
+                      </div>
+                    </div>
+
+                    <div id="dkBkEbookGroup" class="${editingBook && editingBook.format === 'ebook' ? '' : 'hidden'} space-y-2">
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Nội dung sách (phân tách chương bằng dòng <code>=== Tên chương ===</code>, hỗ trợ LaTeX <code>$...$</code>)</label>
+                      <textarea id="dkBkContent" rows="6" placeholder="=== Chương 1: Mở đầu ===&#10;Nội dung..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs">${editingBook && editingBook.format === 'ebook' && Array.isArray(editingBook.chapters) ? esc(editingBook.chapters.map(c => `=== ${c.title} ===\n${c.content}`).join('\n\n')) : ''}</textarea>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="dkCancelBookBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-slate-600 dark:text-slate-300">Hủy</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold shadow-sm">${editingBook ? 'Lưu thay đổi' : 'Lưu vào Thư viện'}</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+        // --- Bindings: Bookshelf & Modals ---
+        const closeModals = () => {
+          bs.editingBookId = null;
+          bs.addModalOpen = false;
+          bs.detailBookId = null;
+          renderBookLibrary(root);
+        };
+
+        if (detailBook || showAddModal) {
+          _dkModalEscHandler = (e) => {
+            if (e.key === 'Escape') closeModals();
+          };
+          document.addEventListener('keydown', _dkModalEscHandler);
+        }
+
+        const btnOpen = document.getElementById('dkAddBookOpenBtn');
+        if (btnOpen) btnOpen.addEventListener('click', () => { bs.editingBookId = null; bs.addModalOpen = true; renderBookLibrary(root); });
+
+        const addModalEl = document.getElementById('dkAddBookModal');
+        if (addModalEl) addModalEl.addEventListener('click', (e) => { if (e.target === addModalEl) closeModals(); });
+        const closeBtn = document.getElementById('dkCloseBookModalBtn');
+        if (closeBtn) closeBtn.addEventListener('click', closeModals);
+        const cancelBtn = document.getElementById('dkCancelBookBtn');
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModals);
+
+        const detailModalEl = document.getElementById('dkBookDetailModal');
+        if (detailModalEl) detailModalEl.addEventListener('click', (e) => { if (e.target === detailModalEl) closeModals(); });
+        const closeDetailBtn = document.getElementById('dkCloseDetailModalBtn');
+        if (closeDetailBtn) closeDetailBtn.addEventListener('click', closeModals);
+
+        const loginBtn = document.getElementById('dkBookAdminLoginBtn');
+        if (loginBtn) {
+          loginBtn.addEventListener('click', () => {
+            if (typeof openAuthModal === 'function') openAuthModal('login');
+            else showToast('Đăng nhập tài khoản Quản trị (Admin) để chỉnh sửa sách gốc.', 'info');
+          });
+        }
+
+        // Export ready-to-commit books/catalog.json
+        const expBtn = document.getElementById('dkExportCatalogBtn');
+        if (expBtn) {
+          expBtn.addEventListener('click', () => {
+            const payload = {
+              version: new Date().toISOString().slice(0, 10),
+              publisher: 'DKSchool',
+              books: books.map(b => {
+                const copy = Object.assign({}, b);
+                delete copy.isCatalog;
+                delete copy.ownerId;
+                return copy;
+              })
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'catalog.json';
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 800);
+            showToast('Đã xuất catalog.json! Chép đè vào books/catalog.json trên GitHub để đồng bộ mọi thiết bị.', 'ok');
+          });
+        }
+
+        // Import catalog / backup JSON
+        const impBtn = document.getElementById('dkImportBooksJsonBtn');
+        const impInp = document.getElementById('dkImportJsonFileInp');
+        if (impBtn && impInp) {
+          impBtn.addEventListener('click', () => impInp.click());
+          impInp.addEventListener('change', async () => {
+            const file = impInp.files && impInp.files[0];
+            if (!file) return;
+            try {
+              const parsed = JSON.parse(await file.text());
+              const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.books) ? parsed.books : null);
+              if (!arr || !arr.length) throw new Error('Tệp JSON không có danh sách sách hợp lệ.');
+              const existingCustom = _dkReadJsonLS(DK_BOOKS_CUSTOM_KEY, []);
+              const byId = new Map(existingCustom.map(x => [x.id, x]));
+              arr.forEach(item => {
+                if (item && item.id && item.title) byId.set(item.id, Object.assign({}, item, { isCatalog: false }));
+              });
+              _dkWriteJsonLS(DK_BOOKS_CUSTOM_KEY, Array.from(byId.values()));
+              showToast(`Đã nhập ${arr.length} đầu sách từ JSON!`, 'ok');
+              renderBookLibrary(root);
+            } catch (err) {
+              showToast('Lỗi đọc JSON: ' + (err.message || err), 'error');
+            }
+            impInp.value = '';
+          });
+        }
+
+        // Search, Sort, Category, View Mode
+        const bkSearch = document.getElementById('dkBookSearchInput');
+        if (bkSearch) {
+          let tmr = null;
+          bkSearch.addEventListener('input', (e) => {
+            bs.search = e.target.value;
+            clearTimeout(tmr);
+            tmr = setTimeout(() => {
+              renderBookLibrary(root);
+              const ag = document.getElementById('dkBookSearchInput');
+              if (ag) { ag.focus(); ag.setSelectionRange(ag.value.length, ag.value.length); }
+            }, 140);
+          });
+        }
+        const clrBtn = document.getElementById('dkClearBookSearchBtn');
+        if (clrBtn) clrBtn.addEventListener('click', () => { bs.search = ''; renderBookLibrary(root); });
+        const rstBtn = document.getElementById('dkResetBookFilterBtn');
+        if (rstBtn) rstBtn.addEventListener('click', () => { bs.search = ''; bs.category = 'all'; renderBookLibrary(root); });
+
+        const sortSel = document.getElementById('dkBookSortSelect');
+        if (sortSel) sortSel.addEventListener('change', () => { bs.sort = sortSel.value; renderBookLibrary(root); });
+
+        root.querySelectorAll('.dk-vmode-btn').forEach(btn => {
+          btn.addEventListener('click', () => { bs.viewMode = btn.dataset.vmode; renderBookLibrary(root); });
+        });
+        root.querySelectorAll('.dk-book-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => { bs.category = btn.dataset.bookCat; renderBookLibrary(root); });
+        });
+
+        root.querySelectorAll('.dk-fav-book-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const added = _dkToggleFav(btn.dataset.favBook);
+            showToast(added ? 'Đã thêm vào tủ Yêu thích!' : 'Đã bỏ khỏi tủ Yêu thích.', 'info');
+            renderBookLibrary(root);
+          });
+        });
+
+        root.querySelectorAll('.dk-read-book-trigger').forEach(el => {
+          el.addEventListener('click', () => {
+            const bid = el.dataset.readBook;
+            const p = progressMap[bid] || {};
+            bs.readingBookId = bid;
+            bs.detailBookId = null;
+            bs.addModalOpen = false;
+            bs.editingBookId = null;
+            bs.pdfPage = Math.max(1, Number(p.page) || 1);
+            bs.pdfZoom = Number(p.zoom) || 1.0;
+            bs.chapterIdx = Number(p.chapterIdx) || 0;
+            renderBookLibrary(root);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        root.querySelectorAll('.dk-detail-book-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            bs.detailBookId = btn.dataset.detailBook;
+            renderBookLibrary(root);
+          });
+        });
+        const copyBibBtn = document.getElementById('dkCopyBibtexBtn');
+        if (copyBibBtn && detailBook) {
+          copyBibBtn.addEventListener('click', () => {
+            const bib = detailBook.bibtex || `@book{dkschool_${detailBook.year || 2026},\n  author = {${detailBook.author || 'DKSchool'}},\n  title = {${detailBook.title}},\n  year = {${detailBook.year || 2026}},\n  publisher = {${detailBook.publisher || 'DKSchool'}}\n}`;
+            _dkCopyText(bib, 'Đã sao chép trích dẫn BibTeX!');
+          });
+        }
+        root.querySelectorAll('.dk-detail-toc-jump').forEach(btn => {
+          btn.addEventListener('click', () => {
+            bs.readingBookId = btn.dataset.openBook;
+            bs.detailBookId = null;
+            bs.pdfPage = Math.max(1, parseInt(btn.dataset.openPage, 10) || 1);
+            renderBookLibrary(root);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        root.querySelectorAll('.dk-edit-book-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            bs.editingBookId = btn.dataset.editBook;
+            bs.addModalOpen = true;
+            renderBookLibrary(root);
+          });
+        });
+        root.querySelectorAll('.dk-del-book-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delBook;
+            const target = books.find(x => x.id === id);
+            if (!target || !_dkCanEditBook(target)) return;
+            if (!confirm(`Bạn có chắc muốn xóa "${target.title}" khỏi kệ sách không?`)) return;
+            if (target.isCatalog) {
+              const del = new Set(_dkReadJsonLS(DK_BOOKS_DELETED_KEY, []));
+              del.add(id);
+              _dkWriteJsonLS(DK_BOOKS_DELETED_KEY, Array.from(del));
+            } else {
+              _dkWriteJsonLS(DK_BOOKS_CUSTOM_KEY, _dkReadJsonLS(DK_BOOKS_CUSTOM_KEY, []).filter(x => x.id !== id));
+            }
+            showToast('Đã xóa sách khỏi kệ.', 'info');
+            renderBookLibrary(root);
+          });
+        });
+
+        const pdfGrp = document.getElementById('dkBkPdfGroup');
+        const ebGrp = document.getElementById('dkBkEbookGroup');
+        root.querySelectorAll('input[name="dkBkFormat"]').forEach(r => {
+          r.addEventListener('change', () => {
+            const isP = r.value === 'pdf';
+            if (pdfGrp) pdfGrp.classList.toggle('hidden', !isP);
+            if (ebGrp) ebGrp.classList.toggle('hidden', isP);
+          });
+        });
+
+        const pdfFileInp = document.getElementById('dkBkPdfFile');
+        if (pdfFileInp) {
+          pdfFileInp.addEventListener('change', async () => {
+            const f = pdfFileInp.files && pdfFileInp.files[0];
+            if (!f) return;
+            try {
+              const pdfjsLib = await _dkEnsurePdfJs();
+              const buf = await f.arrayBuffer();
+              const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableWorker: Boolean(_dkPdfWorkerFailed) }).promise;
+              const pgInp = document.getElementById('dkBkPages');
+              if (pgInp && !pgInp.value) pgInp.value = String(doc.numPages);
+              showToast(`Đã nhận diện PDF gồm ${doc.numPages} trang!`, 'info');
+            } catch {}
+          });
+        }
+
+        const coverGradients = [
+          'from-sky-700 via-blue-800 to-slate-900',
+          'from-emerald-600 via-teal-700 to-slate-900',
+          'from-indigo-600 via-blue-700 to-slate-900',
+          'from-cyan-700 via-sky-800 to-slate-900'
+        ];
+
+        const addForm = document.getElementById('dkAddBookForm');
+        if (addForm) {
+          addForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('dkBkTitle').value.trim();
+            const author = document.getElementById('dkBkAuthor').value.trim() || 'DKSchool';
+            const category = document.getElementById('dkBkCat').value;
+            const code = document.getElementById('dkBkCode').value.trim();
+            const year = parseInt(document.getElementById('dkBkYear').value, 10) || 2026;
+            const pagesVal = parseInt(document.getElementById('dkBkPages').value, 10);
+            const tags = document.getElementById('dkBkTags').value.split(',').map(s => s.trim()).filter(Boolean);
+            const description = document.getElementById('dkBkDesc').value.trim();
+            const featured = Boolean(document.getElementById('dkBkFeatured').checked);
+            const allowDownload = Boolean(document.getElementById('dkBkAllowDl').checked);
+            const format = (root.querySelector('input[name="dkBkFormat"]:checked') || {}).value || 'pdf';
+
+            let coverImage = editingBook ? (editingBook.coverImage || '') : '';
+            const coverFile = document.getElementById('dkBkCoverFile').files[0];
+            const coverUrl = document.getElementById('dkBkCoverUrl').value.trim();
+            if (coverFile) {
+              try { coverImage = await _dkCompressCoverToWebp(coverFile, 540); } catch {}
+            } else if (coverUrl) {
+              coverImage = coverUrl;
+            }
+
+            let pdfUrl = editingBook && editingBook.format === 'pdf' ? (editingBook.pdfUrl || '') : '';
+            let chapters = editingBook && Array.isArray(editingBook.chapters) ? editingBook.chapters : [];
+            let fileSizeMB = editingBook ? (editingBook.fileSizeMB || 0) : 0;
+
+            if (format === 'pdf') {
+              const f = document.getElementById('dkBkPdfFile').files[0];
+              const u = document.getElementById('dkBkPdfUrl').value.trim();
+              if (f) {
+                if (f.size > 3.5 * 1024 * 1024) {
+                  showToast('File PDF > 3,5 MB! Chép file vào books/ trên GitHub rồi điền đường dẫn books/ten-file.pdf vào ô Cách 2 nhé.', 'warn');
+                  return;
+                }
+                fileSizeMB = Math.round((f.size / (1024 * 1024)) * 100) / 100;
+                pdfUrl = await new Promise((res, rej) => {
+                  const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f);
+                });
+              } else if (u) {
+                pdfUrl = u;
+              } else if (!pdfUrl) {
+                showToast('Vui lòng chọn file PDF hoặc nhập đường dẫn tệp PDF.', 'warn');
+                return;
+              }
+              chapters = [];
+            } else {
+              const rawTxt = document.getElementById('dkBkContent').value.trim();
+              if (!rawTxt) {
+                showToast('Vui lòng nhập nội dung cho cuốn sách E-Book.', 'warn');
+                return;
+              }
+              chapters = [];
+              const parts = rawTxt.split(/^===\s*(.+?)\s*===\s*$/m);
+              if (parts.length > 1) {
+                for (let i = 1; i < parts.length; i += 2) {
+                  chapters.push({ title: parts[i].trim(), content: (parts[i + 1] || '').trim() });
+                }
+              } else {
+                chapters.push({ title: 'Nội dung chính', content: rawTxt });
+              }
+              pdfUrl = '';
+            }
+
+            const record = {
+              id: editingBook ? editingBook.id : ('dk-book-' + Date.now()),
+              title,
+              author,
+              publisher: editingBook ? (editingBook.publisher || 'DKSchool') : 'DKSchool',
+              category,
+              code,
+              year,
+              pages: !isNaN(pagesVal) && pagesVal > 0 ? pagesVal : (format === 'ebook' ? chapters.length : 0),
+              fileSizeMB,
+              tags,
+              description,
+              featured,
+              allowDownload,
+              coverColor: editingBook ? (editingBook.coverColor || coverGradients[0]) : coverGradients[books.length % coverGradients.length],
+              coverImage,
+              format,
+              pdfUrl,
+              chapters,
+              toc: editingBook && Array.isArray(editingBook.toc) ? editingBook.toc : [],
+              bibtex: editingBook ? (editingBook.bibtex || '') : '',
+              createdAt: editingBook ? (editingBook.createdAt || new Date().toISOString().slice(0, 10)) : new Date().toISOString().slice(0, 10),
+              ownerId: editingBook ? editingBook.ownerId : (state.user ? state.user.id : '')
+            };
+
+            let ok = false;
+            if (editingBook && editingBook.isCatalog && _dkCanManageAllBooks()) {
+              const overrides = _dkReadJsonLS(DK_BOOKS_OVERRIDES_KEY, {});
+              overrides[editingBook.id] = Object.assign({}, record, { isCatalog: true });
+              ok = _dkWriteJsonLS(DK_BOOKS_OVERRIDES_KEY, overrides);
+            } else {
+              const custom = _dkReadJsonLS(DK_BOOKS_CUSTOM_KEY, []);
+              const idx = custom.findIndex(x => x.id === record.id);
+              if (idx >= 0) custom[idx] = record; else custom.unshift(record);
+              ok = _dkWriteJsonLS(DK_BOOKS_CUSTOM_KEY, custom);
+            }
+            if (ok) {
+              bs.editingBookId = null;
+              bs.addModalOpen = false;
+              showToast(editingBook ? `Đã cập nhật "${title}"!` : `Đã đăng "${title}" lên Thư viện sách!`, 'ok');
+              renderBookLibrary(root);
+            }
+          });
+        }
+      }
+
       function renderMyResults(root) {
         if (!state.user) {
           showToast('Vui lòng đăng nhập để xem kết quả của bạn.', 'warn');
@@ -14071,6 +15904,7 @@
       function navigate(view) {
         if (view === 'admin' && !canAccessAdmin()) { showToast('Bạn không có quyền truy cập khu vực Admin.', 'error'); return; }
         if (view === 'teacher' && !canAccessTeacher()) { showToast('Chỉ Giáo viên được Admin cấp quyền mới vào được Trình tạo đề.', 'warn'); return; }
+        if (state.view === 'books' && view !== 'books' && typeof _dkCleanupReaderListeners === 'function') _dkCleanupReaderListeners();
         if (state.view === 'exam' && view !== 'exam' && state.examSession) {
           openConfirm('Rời phòng thi hiện tại?', 'Bài thi đang làm sẽ chưa được nộp. Tiếp tục?', () => {
             clearInterval(timerInterval);
@@ -14092,6 +15926,7 @@
       function render() {
         const root = document.getElementById('appMain');
         document.body.classList.toggle('exam-focus-mode', state.view === 'exam');
+        document.body.classList.toggle('book-reader-mode', Boolean(state.view === 'books' && state.bookState && state.bookState.readingBookId));
         if (state.view !== 'exam' && typeof window.__dkExamStickyCleanup === 'function') {
           window.__dkExamStickyCleanup();
           window.__dkExamStickyCleanup = null;
@@ -14108,6 +15943,7 @@
         else if (state.view === 'tools') renderTools(root);
         else if (state.view === 'profile') renderProfile(root);
         else if (state.view === 'myresults') renderMyResults(root);
+        else if (state.view === 'books') renderBookLibrary(root);
         renderMathInContainer(root);
       }
       window.addEventListener('load', () => {
