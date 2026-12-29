@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' file: https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://drive.google.com https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' blob: file: https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; child-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' data: blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob: data: https://drive.google.com https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 132'%3E%3Cpolygon points='58,8 106,35 106,89 58,116 10,89 10,35' fill='%230B1B3F' stroke='%2338BDF8' stroke-width='6'/%3E%3Cpath d='M27 42 V82 M27 42 H37 C48 42 53 50 53 62 C53 74 48 82 37 82 H27' fill='none' stroke='%23FFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M64 42 V82 M67 62 L90 40' stroke='%23FFF' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M74 65 L87 78' stroke='%235EEAD4' stroke-width='9'/%3E%3Cpath d='M91 27 L93 33 L99 35 L93 37 L91 43 L89 37 L83 35 L89 33 Z' fill='%23FDE047'/%3E%3C/svg%3E" />
@@ -33,15 +33,13 @@
   <!-- <meta name="google-site-verification" content="MA_XAC_MINH_GOOGLE_CUA_BAN" /> -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" media="print" onload="this.media=\'all\'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" /></noscript>
   <!-- DKSCHOOL MathType / LaTeX / Chemistry (KaTeX + mhchem) Engine -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/mhchem.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="offline-fallback.css" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
@@ -200,14 +198,14 @@
     /* Crisp White Header with Soft Sky Separation */
     .peace-header {
       background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 4px 24px -14px rgba(2, 132, 199, 0.22);
     }
     .dark .peace-header {
       background: rgba(11, 25, 46, 0.92);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 4px 24px -12px rgba(0, 0, 0, 0.55);
     }
 
@@ -234,8 +232,8 @@
     }
     .dark .glass-panel {
       background: rgba(13, 23, 41, 0.84);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      /* GPU-smooth: no per-card blur */
+      -webkit-/* GPU-smooth: no per-card blur */
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.055),
         0 12px 30px -12px rgba(0, 0, 0, 0.55);
@@ -455,6 +453,146 @@
         border-top-color: #1E293B !important;
       }
     }
+    .res-sol-card, details.group\/sec { content-visibility: auto; contain-intrinsic-size: 1px 180px; }
+    .glass-panel { contain: layout style; }
+    button, a { touch-action: manipulation; }
+    /* DKSCHOOL v85: Digital Library & Inline PDF Reader */
+    .dk-book-cover-3d {
+      box-shadow: -5px 8px 20px rgba(11, 27, 63, 0.16), -1px 0 0 rgba(255, 255, 255, 0.25) inset;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .dk-book-card:hover .dk-book-cover-3d {
+      transform: translateY(-3px);
+      box-shadow: -7px 14px 26px rgba(2, 132, 199, 0.20), -1px 0 0 rgba(255, 255, 255, 0.35) inset;
+    }
+    .dark .dk-book-cover-3d {
+      box-shadow: -5px 10px 24px rgba(0, 0, 0, 0.48);
+    }
+    .dk-pdf-theme-light canvas { filter: none; }
+    .dk-pdf-theme-sepia canvas { filter: sepia(0.24) brightness(0.97) contrast(0.98); }
+    .dk-pdf-theme-dark canvas { filter: invert(0.91) hue-rotate(180deg) contrast(0.95); }
+    .dk-pdf-stage-light { background: #eef2f6; }
+    .dk-pdf-stage-sepia { background: #efe3c8; }
+    .dk-pdf-stage-dark { background: #0f172a; }
+    .dk-pdf-range { accent-color: #0284c7; }
+    .dk-book-prose h3 { font-size: 1.15em; font-weight: 800; margin: 1.25rem 0 0.5rem; }
+    .dk-book-prose code { font-family: "JetBrains Mono", monospace; font-size: 0.9em; padding: 1px 5px; border-radius: 5px; background: rgba(2, 132, 199, 0.1); }
+    #dkBookReaderShell:fullscreen {
+      background: #0f172a;
+      padding: 10px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    #dkBookReaderShell:fullscreen #dkPdfCanvasStage { flex: 1; min-height: 0; }
+
+    /* === DKSCHOOL v87: Mobile-First & PWA Touch Optimization === */
+    html, body {
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (max-width: 767px) {
+      /* Chế độ đọc sách toàn màn hình trên điện thoại (ẩn header/footer/bottom-nav) */
+      body.book-reader-mode #siteHeader,
+      body.book-reader-mode #siteFooter,
+      body.book-reader-mode #mobileBottomNav {
+        display: none !important;
+      }
+      body.book-reader-mode {
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
+      }
+      body.book-reader-mode #appMain {
+        padding-top: calc(0.5rem + env(safe-area-inset-top)) !important;
+        padding-left: 0.4rem !important;
+        padding-right: 0.4rem !important;
+      }
+      body.book-reader-mode #dkBookReaderShell > .sticky {
+        top: env(safe-area-inset-top, 0px) !important;
+      }
+
+      /* Chống iOS Safari tự phóng to màn hình khi chạm vào ô nhập liệu */
+      input[type="text"],
+      input[type="email"],
+      input[type="password"],
+      input[type="number"],
+      input[type="search"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+
+      /* Thanh điều hướng đáy cuộn ngang mượt khi có nhiều tab, vùng chạm chuẩn 46px */
+      #mobileBottomNav {
+        justify-content: flex-start !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 0.25rem !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+      }
+      #mobileBottomNav::-webkit-scrollbar { display: none; }
+      #mobileBottomNav .mob-tab {
+        flex: 1 0 58px !important;
+        min-height: 46px;
+        white-space: nowrap;
+      }
+
+      /* Đẩy Toast lên trên để không che nút dưới đáy */
+      #toastContainer {
+        top: calc(4rem + env(safe-area-inset-top)) !important;
+        bottom: auto !important;
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        max-width: none !important;
+      }
+
+      /* Vùng chạm thoải mái >= 44px cho lựa chọn & nút chính */
+      .mcq-option-btn,
+      .tf-choice-btn,
+      .start-exam-btn {
+        min-height: 44px;
+      }
+
+      /* Bảng dữ liệu trong đề thi & lời giải tự cuộn ngang, không tràn khung */
+      #appMain .exam-question-text table,
+      #appMain .res-sol-card table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* Ngăn kéo Mục lục PDF trên điện thoại mở dạng Bottom Sheet nổi gọn */
+      #dkPdfDrawer:not(.hidden) {
+        position: fixed !important;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(0.5rem + env(safe-area-inset-bottom));
+        z-index: 45;
+        max-height: 70dvh;
+        box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.28);
+      }
+
+      /* Tối ưu các hộp thoại Modal cho màn hình dọc */
+      #authModal > div,
+      #dkBookDetailModal > div,
+      #dkAddBookModal > div,
+      #examRulesModal > div {
+        max-height: 90dvh !important;
+        border-radius: 1.35rem !important;
+      }
+    }
+
+    /* Thanh công cụ Phòng thi cố định dưới đáy cho điện thoại & máy tính bảng dọc */
+    #mobileExamDock {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    body.exam-focus-mode #appMain {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+    }
+
   </style>
 </head>
 <body class="kschool-bg text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 pb-24 md:pb-0">
@@ -504,6 +642,10 @@
         <button type="button" data-nav="admin" id="navAdminBtn" class="nav-btn hidden px-2.5 lg:px-4 py-1.5 lg:py-2 rounded-full transition-all flex items-center gap-1.5">
           <span>Quản trị</span>
           <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-kyellow">QL</span>
+        </button>
+        <button type="button" data-nav="books" class="nav-btn px-2.5 lg:px-4 py-1.5 lg:py-2 rounded-full transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0 hidden lg:block opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Thư viện sách</span>
         </button>
         <button type="button" data-nav="forum" class="nav-btn px-2.5 lg:px-4 py-1.5 lg:py-2 rounded-full transition-all flex items-center gap-1.5">
           <svg class="w-4 h-4 shrink-0 hidden lg:block opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"/></svg>
@@ -647,6 +789,10 @@
     <button type="button" data-nav="admin" id="mobAdminTab" class="mob-tab hidden flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
       <span>Quản trị</span>
+    </button>
+    <button type="button" data-nav="books" class="mob-tab flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      <span>Sách</span>
     </button>
     <button type="button" data-nav="forum" class="mob-tab flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m7-2a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
@@ -1101,6 +1247,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=80" defer></script>
+  <script src="app.js?v=88" defer></script>
 </body>
 </html>

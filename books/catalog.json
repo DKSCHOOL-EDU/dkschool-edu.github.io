@@ -1,0 +1,1221 @@
+{
+  "version": "2026.12.29-v88",
+  "publisher": "DKSchool",
+  "books": [
+    {
+      "id": "dk-book-toan12-vdc-2026",
+      "title": "Cẩm nang Công thức & Vận dụng cao Toán học 12",
+      "subtitle": "Ôn thi TN THPT & Kì thi riêng — Hệ thống Lý thuyết, Công thức chuẩn LaTeX, Kỹ thuật Đại học 9–10 điểm & Bấm máy Casio GDPT 2018",
+      "author": "Phạm Lê Trường Khánh",
+      "publisher": "DKSCHOOL – DEKASCHOOL",
+      "copyright": "Bản quyền © 2026–2027 DKSCHOOL – DEKASCHOOL & tác giả Phạm Lê Trường Khánh",
+      "category": "Toán học",
+      "code": "DK-BK-TOAN12-2026",
+      "edition": "Ấn bản Đặc biệt 2026–2027",
+      "year": 2026,
+      "sizeLabel": "A4 (21,0 × 29,7 cm)",
+      "fileSizeMB": 9.45,
+      "pages": 166,
+      "description": "Ấn bản Đặc biệt 2026–2027 (166 trang): 12 Chuyên đề trọng tâm Toán 12 GDPT 2018, công cụ Đại học mục tiêu 9–10 điểm (L’Hôpital, Maclaurin, King’s Property, Tâm tỉ cự, Lagrange), 11 hình vẽ minh họa trực quan & hướng dẫn bấm máy song song Casio fx-580VN X và fx-880BTG.",
+      "tags": [
+        "Toán học 12",
+        "GDPT 2018",
+        "Vận dụng cao 9+",
+        "TN THPT",
+        "ĐGNL",
+        "V-SAT",
+        "Casio 580/880"
+      ],
+      "coverColor": "from-blue-700 via-sky-800 to-slate-900",
+      "coverImage": "books/cam-nang-toan-hoc-12-cover.webp",
+      "format": "pdf",
+      "pdfUrl": "books/Cam_Nang_Toan_Hoc_12_DKSCHOOL.pdf",
+      "featured": true,
+      "allowDownload": false,
+      "isCatalog": true,
+      "createdAt": "2026-12-29",
+      "bibtex": "@book{khanh2026toan12dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Công thức \\& Vận dụng cao Toán học 12: Ôn thi TN THPT \\& Kì thi riêng},\n  edition   = {Ấn bản Đặc biệt 2026--2027},\n  year      = {2026},\n  publisher = {DKSCHOOL -- DEKASCHOOL},\n  note      = {166 trang, 12 Chuyên đề \\& Phụ lục A--G, chuẩn chương trình GDPT 2018}\n}",
+      "toc": [
+        {
+          "level": 0,
+          "title": "CHƯƠNG 1: BẢNG KÝ HIỆU TOÁN HỌC & HỆ THỐNG ĐƠN VỊ ĐO LƯỜNG CHUẨN",
+          "page": 7
+        },
+        {
+          "level": 1,
+          "title": "1.1. Quy ước Ký hiệu Tập hợp, Logic & Quan hệ (Lớp 1 – Lớp 10)",
+          "page": 7
+        },
+        {
+          "level": 1,
+          "title": "1.2. Hệ thống Đơn vị đo lường & Quy đổi chuẩn (Lớp 1 – Lớp 12)",
+          "page": 8
+        },
+        {
+          "level": 1,
+          "title": "1.3. Mệnh đề Logic, Luật De Morgan (Đờ Moóc-gan) & Công thức Đếm Tập hợp (Lớp 10)",
+          "page": 10
+        },
+        {
+          "level": 1,
+          "title": "1.4. Sai số Phép đo, Làm tròn Số & Hằng số Khoa học Chuẩn (Toán Thực tế GDPT 2018)",
+          "page": 10
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 2: SỐ HỌC, BIẾN ĐỔI ĐẠI SỐ & PHƯƠNG TRÌNH – BẤT PHƯƠNG TRÌNH (LỚP 1 – LỚP 10)",
+          "page": 12
+        },
+        {
+          "level": 1,
+          "title": "2.1. Tính chất Phép toán, Phân số, Tỉ lệ thức & Phần trăm (Lớp 1 – Lớp 7)",
+          "page": 12
+        },
+        {
+          "level": 1,
+          "title": "2.2. Bảy Hằng đẳng thức đáng nhớ & Phân tích Đa thức (Lớp 8)",
+          "page": 13
+        },
+        {
+          "level": 1,
+          "title": "2.3. Căn thức Bậc hai, Căn bậc ba & Điều kiện Xác định (Lớp 9)",
+          "page": 13
+        },
+        {
+          "level": 1,
+          "title": "2.4. Phương trình, Định lí Viète (Vi-ét) & Dấu Tam thức bậc hai (Lớp 8 – Lớp 10)",
+          "page": 14
+        },
+        {
+          "level": 1,
+          "title": "2.5. Các Bất đẳng thức kinh điển bổ trợ Tìm GTLN – GTNN (Lớp 9 – Lớp 10)",
+          "page": 16
+        },
+        {
+          "level": 1,
+          "title": "2.6. Hằng đẳng thức Mở rộng, PT – BPT Chứa Căn, Trị Tuyệt Đối & Chia Hết",
+          "page": 17
+        },
+        {
+          "level": 1,
+          "title": "2.7. Nghiệm Thu gọn Delta', Rút gọn Căn kép Hệ Phương trình Đối xứng (Cơ bản - Nâng cao)",
+          "page": 18
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 3: LƯỢNG GIÁC TOÀN TẬP (LỚP 9 – LỚP 11)",
+          "page": 20
+        },
+        {
+          "level": 1,
+          "title": "3.1. Tỉ số Lượng giác góc nhọn & Bảng giá trị đặc biệt (Lớp 9 – Lớp 10)",
+          "page": 20
+        },
+        {
+          "level": 1,
+          "title": "3.2. Đường tròn Lượng giác, Cung liên kết & Dấu 4 Góc phần tư",
+          "page": 21
+        },
+        {
+          "level": 1,
+          "title": "3.3. Hệ thống Công thức Lượng giác cốt lõi (Lớp 11)",
+          "page": 23
+        },
+        {
+          "level": 1,
+          "title": "3.4. Phương trình Lượng giác cơ bản (Lớp 11)",
+          "page": 25
+        },
+        {
+          "level": 1,
+          "title": "3.5. Đẳng thức Lượng giác trong Tam giác & PT Lượng giác Bậc nhất – Đẳng cấp",
+          "page": 26
+        },
+        {
+          "level": 1,
+          "title": "3.6. Biểu diễn theo t = tan(x/2), Tổng Tang Công thức Phụ asin x + bcos x",
+          "page": 27
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 4: LŨY THỪA, HÀM SỐ MŨ & LÔGARIT (LỚP 6 – LỚP 11)",
+          "page": 30
+        },
+        {
+          "level": 1,
+          "title": "4.1. Lũy thừa với Số mũ thực (Lớp 6, 7 & Lớp 11)",
+          "page": 30
+        },
+        {
+          "level": 1,
+          "title": "4.2. Lôgarit, Tính chất & Quy tắc Đổi cơ số (Lớp 11)",
+          "page": 31
+        },
+        {
+          "level": 1,
+          "title": "4.3. Phương trình – Bất phương trình Mũ, Lôgarit & Bài toán Thực tế",
+          "page": 32
+        },
+        {
+          "level": 1,
+          "title": "4.4. So sánh Cơ số trên Đồ thị & 5 Kỹ thuật Giải PT Mũ – Lôgarit Kinh điển",
+          "page": 34
+        },
+        {
+          "level": 1,
+          "title": "4.5. Toàn tập Công thức Tài chính – Ngân hàng, Khấu hao & Khoa học Thực tế (GDPT 2018)",
+          "page": 34
+        },
+        {
+          "level": 1,
+          "title": "4.6. Bất đẳng thức Mũ – Lôgarit Cơ bản, Đổi cơ số Dây chuyền & Thang đo Logarit Thực tế",
+          "page": 35
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 5: DÃY SỐ, GIỚI HẠN & ĐẠO HÀM (LỚP 11)",
+          "page": 38
+        },
+        {
+          "level": 1,
+          "title": "5.1. Cấp số cộng & Cấp số nhân (Lớp 11)",
+          "page": 38
+        },
+        {
+          "level": 1,
+          "title": "5.2. Giới hạn & Hàm số Liên tục (Nền tảng tìm Tiệm cận Toán 12)",
+          "page": 38
+        },
+        {
+          "level": 1,
+          "title": "5.3. Bảng Công thức Đạo hàm Cơ bản & Đạo hàm Hàm hợp (Lớp 11)",
+          "page": 39
+        },
+        {
+          "level": 1,
+          "title": "5.4. Khử Dạng Vô định, Đạo hàm Cấp cao & Phương trình Tiếp tuyến Toàn tập",
+          "page": 41
+        },
+        {
+          "level": 1,
+          "title": "5.5. Cấp số nhân Lùi vô hạn, Giới hạn Đặc biệt & Vi phân Xấp xỉ Tuyến tính",
+          "page": 42
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 6: HÌNH HỌC PHẲNG TỪ TIỂU HỌC ĐẾN LỚP 10 (NỀN TẢNG HÌNH HỌC & TỐI ƯU)",
+          "page": 44
+        },
+        {
+          "level": 1,
+          "title": "6.1. Chu vi & Diện tích các Hình phẳng Cơ bản (Lớp 1 – Lớp 9)",
+          "page": 44
+        },
+        {
+          "level": 1,
+          "title": "6.2. Hệ thức lượng trong Tam giác vuông & Tam giác thường (Lớp 7 – Lớp 10)",
+          "page": 46
+        },
+        {
+          "level": 1,
+          "title": "6.3. Hình học Tọa độ phẳng Oxy (Lớp 10 - Bước đệm lên Oxyz Lớp 12)",
+          "page": 47
+        },
+        {
+          "level": 1,
+          "title": "6.4. Hệ thức Đường tròn, Phép Biến hình Phẳng Công thức Oxy Bổ trợ",
+          "page": 49
+        },
+        {
+          "level": 1,
+          "title": "6.5. Hình quạt tròn, Hình viên phân, Hình vành khăn & Công thức Tam giác Mở rộng",
+          "page": 50
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 7: HÌNH HỌC KHÔNG GIAN CỔ ĐIỂN (LỚP 11 – BỔ TRỢ TRỰC TIẾP TOÁN 12)",
+          "page": 52
+        },
+        {
+          "level": 1,
+          "title": "7.1. Quan hệ Vuông góc, Góc & Khoảng cách trong Không gian",
+          "page": 52
+        },
+        {
+          "level": 1,
+          "title": "7.2. Thể tích & Diện tích Khối Đa diện",
+          "page": 53
+        },
+        {
+          "level": 1,
+          "title": "7.3. Khối Tròn xoay: Hình Nón, Hình Trụ & Hình Cầu",
+          "page": 54
+        },
+        {
+          "level": 1,
+          "title": "7.4. Công thức Thể tích Đặc biệt, Quy tắc Đổi điểm Khoảng cách & Chỏm cầu",
+          "page": 56
+        },
+        {
+          "level": 1,
+          "title": "7.5. Hình Chóp cụt, Hình Nón cụt, Mặt cầu Nội tiếp & Tỉ số Thể tích Khối Đa diện",
+          "page": 57
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 8: TỔ HỢP, XÁC SUẤT & THỐNG KÊ MẪU SỐ LIỆU GHÉP NHÓM (LỚP 10 – LỚP 12)",
+          "page": 60
+        },
+        {
+          "level": 1,
+          "title": "8.1. Quy tắc Đếm, Hoán vị, Chỉnh hợp, Tổ hợp & Nhị thức Newton (Niu-tơn) (Lớp 10)",
+          "page": 60
+        },
+        {
+          "level": 1,
+          "title": "8.2. Xác suất Cổ điển, Xác suất Có điều kiện & Công thức Bayes (Bay-ét) (Lớp 10 – Lớp 12)",
+          "page": 61
+        },
+        {
+          "level": 1,
+          "title": "8.3. Thống kê Mẫu số liệu Ghép nhóm (Lớp 11 – Lớp 12)",
+          "page": 62
+        },
+        {
+          "level": 1,
+          "title": "8.4. Thống kê Mẫu Không ghép nhóm, Giá trị Ngoại lệ & Tương quan Pearson (Pi-ơ-xơn)",
+          "page": 63
+        },
+        {
+          "level": 1,
+          "title": "8.5. Quy tắc Cộng Xác suất Tổng quát, Độc lập & Kỳ vọng – Phương sai Biến Rời rạc",
+          "page": 64
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 9: ỨNG DỤNG ĐẠO HÀM KHẢO SÁT HÀM SỐ & TỐI ƯU HÓA (TOÁN 12)",
+          "page": 66
+        },
+        {
+          "level": 1,
+          "title": "9.1. Tính Đơn điệu & Cực trị của Hàm số",
+          "page": 66
+        },
+        {
+          "level": 1,
+          "title": "9.2. Giá trị Lớn nhất – Giá trị Nhỏ nhất & Bài toán Tối ưu Thực tế",
+          "page": 67
+        },
+        {
+          "level": 1,
+          "title": "9.3. Đường Tiệm cận của Đồ thị Hàm số (Toán 12 GDPT 2018)",
+          "page": 67
+        },
+        {
+          "level": 1,
+          "title": "9.4. Nhận diện nhanh 3 Dạng Đồ thị Hàm số Trọng tâm Toán 12",
+          "page": 69
+        },
+        {
+          "level": 1,
+          "title": "9.5. Công thức Giải nhanh Hàm Phân thức Bậc 1/Bậc 1 & Bậc 2/Bậc 1 (Trọng tâm GDPT 2018)",
+          "page": 70
+        },
+        {
+          "level": 1,
+          "title": "9.6. Tính Đối xứng, Tuần hoàn & Biện luận Tương giao Đặc biệt Đồ thị Hàm số",
+          "page": 70
+        },
+        {
+          "level": 1,
+          "title": "9.7. Đường thẳng qua 2 Điểm Cực trị Điều kiện Đơn điệu chứa Tham số m",
+          "page": 71
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 10: NGUYÊN HÀM, TÍCH PHÂN & ỨNG DỤNG HÌNH HỌC – VẬT LÍ (TOÁN 12)",
+          "page": 73
+        },
+        {
+          "level": 1,
+          "title": "10.1. Định nghĩa, Tính chất & Bảng Công thức Nguyên hàm Đầy đủ",
+          "page": 73
+        },
+        {
+          "level": 1,
+          "title": "10.2. Tích phân Xác định & Ứng dụng trong Chuyển động Vật lí",
+          "page": 75
+        },
+        {
+          "level": 1,
+          "title": "10.3. Ứng dụng Tích phân tính Diện tích Hình phẳng & Thể tích Vật thể",
+          "page": 76
+        },
+        {
+          "level": 1,
+          "title": "10.4. Bảng Đổi biến Lượng giác – Hữu tỉ & Diện tích – Thể tích Hình đặc biệt",
+          "page": 77
+        },
+        {
+          "level": 1,
+          "title": "10.5. Bảng Nguyên hàm Lượng giác - Căn thức Mở rộng Tích phân Đối xứng [-a; a",
+          "page": 78
+        },
+        {
+          "level": 1,
+          "title": "10.6. Ứng dụng Đạo hàm – Tích phân trong Vật lí, Kinh tế Biên & Tốc độ Liên quan",
+          "page": 79
+        },
+        {
+          "level": 1,
+          "title": "10.7. Nguyên hàm Hữu tỉ – Lượng giác Mở rộng & Diện tích Giải nhanh (Parabol – Bậc 3)",
+          "page": 79
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 11: VECTƠ & PHƯƠNG PHÁP TỌA ĐỘ TRONG KHÔNG GIAN Oxyz (TOÁN 12)",
+          "page": 82
+        },
+        {
+          "level": 1,
+          "title": "11.1. Hệ trục Tọa độ Oxyz, Phép toán Vectơ, Tích Vô hướng Tích Có hướng",
+          "page": 82
+        },
+        {
+          "level": 1,
+          "title": "11.2. Phương trình Mặt phẳng & Khoảng cách Điểm – Mặt phẳng",
+          "page": 83
+        },
+        {
+          "level": 1,
+          "title": "11.3. Phương trình Đường thẳng & Vị trí tương đối trong Không gian",
+          "page": 84
+        },
+        {
+          "level": 1,
+          "title": "11.4. Công thức Góc trong Không gian & Phương trình Mặt cầu",
+          "page": 85
+        },
+        {
+          "level": 1,
+          "title": "11.5. Bảng Hình chiếu - Đối xứng Giải nhanh Đường Vuông góc chung trong Oxyz",
+          "page": 86
+        },
+        {
+          "level": 1,
+          "title": "11.6. Mặt phẳng Đoạn chắn, Mặt phẳng Phân giác Tiếp diện Mặt cầu Oxyz",
+          "page": 87
+        },
+        {
+          "level": 1,
+          "title": "11.7. Bài toán Thực tế Oxyz: Quỹ đạo Bay, Radar, Tọa độ Cầu Định vị Trái Đất (GDPT 2018)",
+          "page": 87
+        },
+        {
+          "level": 1,
+          "title": "11.8. Điều kiện Đồng phẳng, Hình chiếu lên Đường thẳng Khoảng cách Chuẩn Oxyz",
+          "page": 88
+        },
+        {
+          "level": 0,
+          "title": "CHƯƠNG 12: CÔNG THỨC NÂNG CAO & CÔNG CỤ ĐẠI HỌC ỨNG DỤNG GIẢI NHANH VẬN DỤNG CAO (MỤC TIÊU 9–10 ĐIỂM)",
+          "page": 90
+        },
+        {
+          "level": 1,
+          "title": "12.1. Quy tắc L'Hôpital (Lô-pi-tan) & Khai triển Maclaurin (Mắc-lô-ranh) Sơ cấp (Giải tích Đại học)",
+          "page": 90
+        },
+        {
+          "level": 1,
+          "title": "12.2. Đạo hàm Hàm ẩn & Phương pháp Hàm đặc trưng (Kỹ thuật Dịch số 100)",
+          "page": 91
+        },
+        {
+          "level": 1,
+          "title": "12.3. Tích phân Nâng cao Đại học (King's Property (Tính chất Vua), Leibniz (Lai-bơ-nít), Bunyakovsky (Bu-nhi-a-cốp-xki) & Múa Cột DI)",
+          "page": 92
+        },
+        {
+          "level": 1,
+          "title": "12.4. Đại số Tuyến tính Hình học Giải tích Oxyz Nâng cao (Tích hỗn tạp, Tâm tỉ cự Chùm Mặt phẳng)",
+          "page": 93
+        },
+        {
+          "level": 1,
+          "title": "12.5. Bất đẳng thức Nâng cao & Nhân tử Lagrange (La-grăng-giơ) cho Bài toán Tối ưu Thực tế (GDPT 2018)",
+          "page": 95
+        },
+        {
+          "level": 1,
+          "title": "12.6. Xác suất Nâng cao Đại học: Phân phối Nhị thức, Kỳ vọng & Bayes (Bay-ét) Mở rộng",
+          "page": 96
+        },
+        {
+          "level": 1,
+          "title": "12.7. Định lí Giá trị Trung bình (Rolle (Rôn) & Lagrange (La-grăng-giơ) — Giải tích 1 Đại học)",
+          "page": 97
+        },
+        {
+          "level": 1,
+          "title": "12.8. Phương trình Vi phân Tuyến tính Cấp 1 & 5 Tổ hợp Đạo hàm Tích phân Hàm ẩn",
+          "page": 98
+        },
+        {
+          "level": 1,
+          "title": "12.9. Hình học Giải tích & Thể tích Giải nhanh Bậc Đại học (Pappus–Guldin (Pa-pút – Gun-đin), Simpson (Xim-xơn) & Gauss (Gao-xơ))",
+          "page": 98
+        },
+        {
+          "level": 1,
+          "title": "12.10. Bất đẳng thức Hàm Lồi Jensen (Gien-xen) & Hölder (Hôn-đơ) (Giải tích Lồi Đại học)",
+          "page": 99
+        },
+        {
+          "level": 1,
+          "title": "12.11. Phương pháp Tâm tỉ cự Toàn tập (Oxy Oxyz - Rút gọn Vectơ Tổng Bình phương Cực trị)",
+          "page": 100
+        },
+        {
+          "level": 1,
+          "title": "12.12. Công thức Tính nhanh Hàm Bậc 3, Hàm Trùng phương (Chương trình cũ) & Ghép trục Hàm hợp",
+          "page": 101
+        },
+        {
+          "level": 1,
+          "title": "12.13. Chuyên đề Số phức Toàn tập (Chương trình cũ Lớp 12 — Ôn thi ĐGNL, V-SAT & Đại học)",
+          "page": 102
+        },
+        {
+          "level": 1,
+          "title": "12.14. Quy tắc & Công thức Tính nhanh Hình học Phẳng & Không gian Nâng cao (Bổ trợ Nâng cao)",
+          "page": 103
+        },
+        {
+          "level": 1,
+          "title": "12.15. Tổ hợp – Xác suất Nâng cao (Chia kẹo Euler (Ơ-le), Bù trừ, Xáo trộn & Vandermonde (Van-đéc-mông))",
+          "page": 105
+        },
+        {
+          "level": 1,
+          "title": "12.16. Bất đẳng thức Kinh điển Mở rộng & Dãy Truy hồi Tuyến tính (Lớp 10 – Lớp 12 Nâng cao)",
+          "page": 106
+        },
+        {
+          "level": 1,
+          "title": "12.17. Cực trị Oxyz Mở rộng Nâng cao: Mặt cầu Apollonius (A-pô-lô-ni-út), Phương tích, Đối cực Tọa độ Đặc biệt",
+          "page": 106
+        },
+        {
+          "level": 1,
+          "title": "12.18. Giải tích Cực trị 9-10 điểm: Hàm Trị tuyệt đối |f(x)+m|, Diện tích Giải nhanh Đạo hàm Cấp cao",
+          "page": 107
+        },
+        {
+          "level": 1,
+          "title": "12.19. Bất đẳng thức Tiếp tuyến Mũ - Lôgarit Kỹ thuật Đếm Cặp Nghiệm Nguyên (x; y)",
+          "page": 108
+        },
+        {
+          "level": 1,
+          "title": "12.20. Hình học Không gian Cổ điển Nâng cao: Hình chiếu Diện tích, Góc Tam diện & Tối ưu Khối Tròn xoay",
+          "page": 109
+        },
+        {
+          "level": 1,
+          "title": "12.21. Thống kê – Xác suất & Đại số Tuyến tính Đại học Ứng dụng (ĐGNL, V-SAT & Toán Thực tế 9+)",
+          "page": 110
+        },
+        {
+          "level": 1,
+          "title": "12.22. Đại số Đa thức & Số học Nâng cao (Bézout (Bê-du), Cardano (Các-đa-nô), Fermat (Phéc-ma), Euler (Ơ-le) & Legendre (Lơ-giăng-đrơ))",
+          "page": 110
+        },
+        {
+          "level": 1,
+          "title": "12.23. Chuỗi Số, Tổng Hữu hạn Kinh điển & Phép Khử Sai phân (Telescoping)",
+          "page": 111
+        },
+        {
+          "level": 1,
+          "title": "12.24. Hình học Phẳng Giải nhanh: Phương tích, Đường tròn 9 điểm Euler (Ơ-le), Phân giác & Trung tuyến",
+          "page": 112
+        },
+        {
+          "level": 1,
+          "title": "12.25. Lượng giác Nâng cao, Hàm Lượng giác Ngược & Hàm Hyperbolic (Giải tích Đại học)",
+          "page": 113
+        },
+        {
+          "level": 1,
+          "title": "12.26. Nguyên hàm – Tích phân Đặc biệt Bậc Đại học (Căn thức, Mũ–Lượng giác & Beta–Gamma)",
+          "page": 113
+        },
+        {
+          "level": 1,
+          "title": "12.27. Quy hoạch Tuyến tính, Xác suất Hình học, Phân phối Poisson (Poa-xông) & Lý thuyết Đồ thị (GDPT 2018 & ĐGNL)",
+          "page": 114
+        },
+        {
+          "level": 1,
+          "title": "12.28. Toán Tin học, Kinh tế Định lượng & Kỹ thuật Đếm Nâng cao (ĐGNL – ĐGTD – HSG)",
+          "page": 115
+        },
+        {
+          "level": 1,
+          "title": "12.29. Cực trị Số phức Hình học Toàn tập (Đường tròn, Elip, Tâm tỉ cự & Ptoleme (Ptô-lê-mê))",
+          "page": 115
+        },
+        {
+          "level": 1,
+          "title": "12.30. Cực trị Oxyz Tổng hợp 10 Dạng Kinh điển (Mặt phẳng xoay, Đường thẳng xoay Quỹ tích Góc)",
+          "page": 116
+        },
+        {
+          "level": 1,
+          "title": "12.31. Phương trình Hàm Sơ cấp & Bất đẳng thức Tích phân Cauchy–Schwarz (Cô-si – Sơ-vác)",
+          "page": 117
+        },
+        {
+          "level": 1,
+          "title": "12.32. Kỹ thuật Đếm Cực trị Hàm Hợp, Trị Tuyệt Đối & Phương pháp Song Trục (Giải nhanh)",
+          "page": 118
+        },
+        {
+          "level": 1,
+          "title": "12.33. Xác suất Cao cấp & Phân phối Đại học Ứng dụng (Siêu bội, Hình học, Chuẩn & Đệ quy)",
+          "page": 118
+        },
+        {
+          "level": 1,
+          "title": "12.34. Đại số Tuyến tính & Ma trận Ứng dụng (Định thức Sarrus (Xa-rút), Cramer (Cra-me) 3 ẩn & Leontief (Lê-ông-ti-ép))",
+          "page": 119
+        },
+        {
+          "level": 1,
+          "title": "12.35. Tổ hợp Công thức \"Đa tầng\"(Chuỗi Phối hợp Giải Bài Toán Khó 9–10 Điểm)",
+          "page": 120
+        },
+        {
+          "level": 1,
+          "title": "12.36. Bảng Hằng số Toán học, Quy tắc Ước lượng & Công thức Xấp xỉ Nhanh",
+          "page": 121
+        },
+        {
+          "level": 1,
+          "title": "12.37. Đa thức Nội suy Lagrange (La-grăng-giơ), Viète (Vi-ét) Bậc n Nhị thức Tổng quát",
+          "page": 122
+        },
+        {
+          "level": 1,
+          "title": "12.38. Kỹ thuật Tọa độ hóa Toàn tập 6 Khối Hình không gian Kinh điển (Chuyển về hệ trục Oxyz)",
+          "page": 123
+        },
+        {
+          "level": 1,
+          "title": "12.39. Hệ Phương trình Đại số Kinh điển, Nghiệm Hữu tỉ & Quy tắc Dấu Descartes (Đề-các)",
+          "page": 124
+        },
+        {
+          "level": 1,
+          "title": "12.40. Tọa độ Cực (Polar), Phép Chiếu Song song & Góc Nhị diện Nâng cao",
+          "page": 124
+        },
+        {
+          "level": 1,
+          "title": "12.41. Xử lí Số liệu Biểu đồ (CAGR, Trung bình Điều hòa) & Tổ hợp Tư duy (Dirichlet (Đi-rích-lê), Catalan (Ca-ta-lan))",
+          "page": 125
+        },
+        {
+          "level": 1,
+          "title": "12.42. Toán học Ứng dụng Vật lí Cơ học & Chuyển động 3D (Vectơ, Đạo hàm, Tích phân & Vi phân)",
+          "page": 126
+        },
+        {
+          "level": 1,
+          "title": "12.43. Toán học Ứng dụng Dao động, Sóng, Điện xoay chiều Điện từ (Số phức - Vectơ Oxyz)",
+          "page": 127
+        },
+        {
+          "level": 1,
+          "title": "12.44. Toán học Ứng dụng Quang học, Nhiệt động lực học & Vật lí Hạt nhân",
+          "page": 128
+        },
+        {
+          "level": 1,
+          "title": "12.45. Toán học Ứng dụng Hóa học: Động học, Cân bằng, pH, Điện hóa & Bảo toàn (Toán – Hóa)",
+          "page": 129
+        },
+        {
+          "level": 1,
+          "title": "12.46. Giải tích Nhiều biến: Đạo hàm Riêng, Gradient, Hessian (Hét-xi-an) & Tích phân Kép",
+          "page": 131
+        },
+        {
+          "level": 1,
+          "title": "12.47. Phương trình Vi phân Cấp 1 – Cấp 2 & Mô hình Logistic (Lô-gít-tíc)",
+          "page": 132
+        },
+        {
+          "level": 1,
+          "title": "12.48. Bất đẳng thức Olympic Nâng cao (Schur (Sua), Chebyshev (Trê-bư-sép), Power Mean & Bernoulli (Béc-nu-li))",
+          "page": 132
+        },
+        {
+          "level": 1,
+          "title": "12.49. Chuỗi Số Vô hạn, Chuỗi Taylor (Tay-lo), Fourier (Phu-ri-ê) & Tiêu chuẩn Hội tụ",
+          "page": 133
+        },
+        {
+          "level": 1,
+          "title": "12.50. Hình học Không gian Mở rộng: Tứ diện 6 Cạnh, Đường tròn 3D & Các Mặt Bậc 2",
+          "page": 134
+        },
+        {
+          "level": 1,
+          "title": "12.51. Hệ thống Công thức Giải nhanh Hình học Phẳng (Shoelace, Pick, Bretschneider & Hệ thức Trọng tâm)",
+          "page": 135
+        },
+        {
+          "level": 1,
+          "title": "12.52. Hệ thống Công thức Giải nhanh Giải tích, Hàm số, Nguyên hàm & Tích phân",
+          "page": 137
+        },
+        {
+          "level": 1,
+          "title": "12.53. Hệ thống Công thức Giải nhanh Đại số, Số học, Dãy số & Bất đẳng thức (HSG – ĐGNL)",
+          "page": 138
+        },
+        {
+          "level": 1,
+          "title": "12.54. Hệ thống Công thức Giải nhanh Hình học Không gian Tọa độ Oxyz",
+          "page": 139
+        },
+        {
+          "level": 1,
+          "title": "12.55. Hệ thống Công thức Giải nhanh Tổ hợp, Xác suất, Thống kê & Lý thuyết Thông tin",
+          "page": 141
+        },
+        {
+          "level": 1,
+          "title": "12.56. Tổng hợp Công thức Cốt lõi Vật lí Phổ thông (Cơ – Nhiệt – Điện – Quang – Sóng – Hạt nhân)",
+          "page": 142
+        },
+        {
+          "level": 1,
+          "title": "12.57. Tổng hợp Công thức Cốt lõi Hóa học, Sinh học & Kỹ thuật Phổ thông",
+          "page": 143
+        },
+        {
+          "level": 1,
+          "title": "12.58. Tổng hợp Công thức Tài chính, Kinh tế, Khoa học Máy tính & Trí tuệ Nhân tạo",
+          "page": 144
+        },
+        {
+          "level": 1,
+          "title": "12.59. Toán Ứng dụng & Thực tế GDPT 2018 (Kinh tế, Làm nguội, Logistic & Trắc địa)",
+          "page": 145
+        },
+        {
+          "level": 1,
+          "title": "12.60. Hình học Không gian Oxyz Giải nhanh Mở rộng (Tứ diện 3 góc, Tỷ số Lăng trụ Nhị diện)",
+          "page": 146
+        },
+        {
+          "level": 1,
+          "title": "12.61. Tích phân Đặc biệt (Gamma–Beta–Gauss) & Bộ 5 Bất đẳng thức Đa năng (Olympic / ĐGNL)",
+          "page": 147
+        },
+        {
+          "level": 1,
+          "title": "12.62. Xác suất Thống kê & Toán Rời rạc Hiện đại (Nhị thức, Phân phối Chuẩn, Bù trừ & Derangement)",
+          "page": 148
+        },
+        {
+          "level": 1,
+          "title": "12.63. Ma trận Định hướng Tổng hợp: Gặp Dạng Bài Nào -> Dùng Công Thức Nào?",
+          "page": 149
+        },
+        {
+          "level": 0,
+          "title": "PHỤ LỤC: HỆ THỐNG GIẢI NHANH, HƯỚNG DẪN CASIO & CHỈ MỤC TRA CỨU TOÁN 12",
+          "page": 155
+        },
+        {
+          "level": 1,
+          "title": "A. Hệ thống 10 Công thức Giải nhanh Trọng tâm",
+          "page": 155
+        },
+        {
+          "level": 1,
+          "title": "B. Quy trình 5 Bước Kiểm tra trước khi Nộp bài",
+          "page": 156
+        },
+        {
+          "level": 1,
+          "title": "C. Bảng Tra cứu Phím bấm Máy tính Casio fx-580VN X và fx-880BTG",
+          "page": 156
+        },
+        {
+          "level": 1,
+          "title": "D. Bảng Tra cứu Nhanh theo Từ khóa Dạng bài",
+          "page": 158
+        },
+        {
+          "level": 1,
+          "title": "E. Ma trận Trọng tâm các Kỳ thi Quốc gia & Đánh giá Năng lực (2026 – 2027)",
+          "page": 160
+        },
+        {
+          "level": 1,
+          "title": "F. Tuyển tập Thơ & Mẹo Ghi nhớ Công thức Toàn tập",
+          "page": 161
+        },
+        {
+          "level": 1,
+          "title": "G. Chỉ mục Tra cứu A–Z theo Tên Công thức & Định lí (58 Mục)",
+          "page": 164
+        }
+      ],
+      "chapters": []
+    },
+    {
+      "id": "dk-book-latex-tikz-2026",
+      "title": "Cẩm nang Soạn thảo Toàn tập LaTeX & TikZ",
+      "subtitle": "Từ những dòng lệnh đầu tiên đến làm chủ công thức Toán học, đề thi STEM và đồ họa Vector sắc nét",
+      "author": "Phạm Lê Trường Khánh",
+      "publisher": "DKSchool",
+      "copyright": "Bản quyền © 2026 DKSchool & tác giả Phạm Lê Trường Khánh",
+      "category": "Kỹ năng",
+      "code": "DK-BK-LATEX-2026",
+      "edition": "Ấn bản Toàn tập 2026",
+      "year": 2026,
+      "sizeLabel": "A4 (21,0 × 29,7 cm)",
+      "fileSizeMB": 11.13,
+      "pages": 164,
+      "description": "Ấn bản Toàn tập 2026 (164 trang): 5 Phần, 20 Chương, 9 Phụ lục (A–I), 6 Dự án mẫu & 36 Thuật ngữ học sinh — hướng dẫn chi tiết từ dòng lệnh đầu tiên đến làm chủ công thức Toán học, đề thi STEM, bảng biến thiên tkz-tab, mạch điện circuitikz và đồ họa Vector TikZ/PGFPlots.",
+      "tags": [
+        "Kỹ năng soạn thảo",
+        "LaTeX",
+        "TikZ",
+        "PGFPlots",
+        "Toán học",
+        "STEM",
+        "Đề thi",
+        "tkz-tab"
+      ],
+      "coverColor": "from-sky-700 via-blue-800 to-slate-900",
+      "coverImage": "books/cam-nang-latex-tikz-cover.webp",
+      "format": "pdf",
+      "pdfUrl": "books/Cam_Nang_LaTeX_TikZ_DKSchool.pdf",
+      "featured": true,
+      "allowDownload": false,
+      "isCatalog": true,
+      "createdAt": "2026-12-29",
+      "bibtex": "@book{khanh2026dkschool,\n  author    = {Phạm Lê Trường Khánh},\n  title     = {Cẩm nang Soạn thảo Toàn tập LaTeX \\& TikZ},\n  edition   = {Ấn bản Toàn tập},\n  year      = {2026},\n  publisher = {DKSchool},\n  note      = {164 trang, 5 Phần, 20 Chương, 9 Phụ lục (A--I)}\n}",
+      "toc": [
+        {
+          "level": 0,
+          "title": "Thông tin xuất bản & Lời nói đầu",
+          "page": 4
+        },
+        {
+          "level": 1,
+          "title": "Lời nói đầu",
+          "page": 4
+        },
+        {
+          "level": 0,
+          "title": "DANH MỤC HÌNH MINH HỌA THỰC TẾ",
+          "page": 9
+        },
+        {
+          "level": 0,
+          "title": "BẢN ĐỒ LỘ TRÌNH HỌC TẬP 5 CHẶNG (20 CHƯƠNG)",
+          "page": 11
+        },
+        {
+          "level": 0,
+          "title": "TỪ ĐIỂN BỎ TÚI: 36 THUẬT NGỮ DỄ HIỂU CHO HỌC SINH",
+          "page": 12
+        },
+        {
+          "level": 0,
+          "title": "PHẦN I: NỀN TẢNG SOẠN THẢO LATEX TỪ CON SỐ 0",
+          "page": 15
+        },
+        {
+          "level": 1,
+          "title": "Chương 1: Nhập môn LaTeX — Tư duy Dàn trang và Cài đặt",
+          "page": 16
+        },
+        {
+          "level": 2,
+          "title": "LaTeX là gì? Hình dung một cách gần gũi nhất",
+          "page": 16
+        },
+        {
+          "level": 2,
+          "title": "Hai cách cài đặt và bắt đầu thực hành ngay lập tức",
+          "page": 17
+        },
+        {
+          "level": 2,
+          "title": "Giải phẫu chi tiết một tệp LaTeX đầu tiên",
+          "page": 18
+        },
+        {
+          "level": 2,
+          "title": "Quy tắc cú pháp Lệnh, Môi trường và 10 Ký tự đặc biệt",
+          "page": 19
+        },
+        {
+          "level": 2,
+          "title": "Hệ thống Bài tập Thực hành 3 Cấp độ",
+          "page": 20
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Tư duy WYSIWYM và Hành trình Làm chủ LaTeX từ Thực tế",
+          "page": 21
+        },
+        {
+          "level": 2,
+          "title": "Bảng tổng hợp cú pháp Chương 1",
+          "page": 22
+        },
+        {
+          "level": 1,
+          "title": "Chương 2: Tiếng Việt Unicode, Phông chữ và Nghệ thuật Cách dòng",
+          "page": 23
+        },
+        {
+          "level": 2,
+          "title": "Thiết lập Tiếng Việt đẹp không lỗi dấu",
+          "page": 23
+        },
+        {
+          "level": 2,
+          "title": "Kiểu chữ, Màu sắc và Cỡ chữ linh hoạt",
+          "page": 23
+        },
+        {
+          "level": 2,
+          "title": "Nghệ thuật Cách dòng, Cách đoạn và Căn lề thoáng mắt",
+          "page": 26
+        },
+        {
+          "level": 2,
+          "title": "Quy tắc dấu ngoặc kép và dấu gạch ngang đẹp như sách in",
+          "page": 27
+        },
+        {
+          "level": 2,
+          "title": "Hệ thống Bài tập Thực hành 3 Cấp độ",
+          "page": 28
+        },
+        {
+          "level": 2,
+          "title": "Bảng tổng hợp cú pháp Chương 2",
+          "page": 28
+        },
+        {
+          "level": 1,
+          "title": "Chương 3: Tổ chức Bố cục, Danh sách và Tham chiếu Chéo",
+          "page": 30
+        },
+        {
+          "level": 2,
+          "title": "Cấu trúc phân cấp tài liệu và Mục lục tự động",
+          "page": 30
+        },
+        {
+          "level": 2,
+          "title": "Ba loại Danh sách chuyên dụng và Cách lồng cấp",
+          "page": 31
+        },
+        {
+          "level": 2,
+          "title": "Trích dẫn, Chú thích chân trang và Tiêu đề đầu trang",
+          "page": 32
+        },
+        {
+          "level": 2,
+          "title": "Tham chiếu chéo thông minh và Siêu liên kết bấm được",
+          "page": 32
+        },
+        {
+          "level": 2,
+          "title": "Hệ thống Bài tập Thực hành 3 Cấp độ",
+          "page": 33
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Cơ chế Biên dịch Hai lượt và Quản lý Tham chiếu Chéo",
+          "page": 33
+        },
+        {
+          "level": 2,
+          "title": "Bảng tổng hợp cú pháp Chương 3",
+          "page": 34
+        },
+        {
+          "level": 1,
+          "title": "Chương 4: Hình ảnh, Bảng biểu Đẹp mắt và Khung hộp Nội dung",
+          "page": 36
+        },
+        {
+          "level": 2,
+          "title": "Chèn và sắp xếp Hình ảnh chuyên nghiệp",
+          "page": 36
+        },
+        {
+          "level": 2,
+          "title": "Thiết kế Bảng biểu đẹp như Sách in",
+          "page": 37
+        },
+        {
+          "level": 2,
+          "title": "Tự tạo Khung hộp Nội dung đẹp mắt bằng TikZ",
+          "page": 38
+        },
+        {
+          "level": 2,
+          "title": "Hệ thống Bài tập Thực hành 3 Cấp độ",
+          "page": 39
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Nghệ thuật Bảng Khoa học Booktabs và Điều phối Khung Nổi",
+          "page": 40
+        },
+        {
+          "level": 2,
+          "title": "Bảng tổng hợp cú pháp Chương 4",
+          "page": 41
+        },
+        {
+          "level": 0,
+          "title": "PHẦN II: LÀM CHỦ TOÁN HỌC, ĐỀ THI VÀ TÀI LIỆU KHOA HỌC",
+          "page": 43
+        },
+        {
+          "level": 1,
+          "title": "Chương 5: Công thức Toán học Nền tảng",
+          "page": 44
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Những Tinh tế Vi mô Tạo nên Trang Toán học Sắc nét",
+          "page": 48
+        },
+        {
+          "level": 1,
+          "title": "Chương 6: Công thức Toán học Nâng cao",
+          "page": 51
+        },
+        {
+          "level": 1,
+          "title": "Chương 7: Trình bày Định lý, Đề thi và Ký hiệu Lý – Hóa",
+          "page": 57
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Quy trình Xây dựng Ngân hàng Đề thi và Lời giải Tự động",
+          "page": 60
+        },
+        {
+          "level": 0,
+          "title": "PHẦN III: ĐỒ HỌA VECTOR TIKZ TỪ CƠ BẢN ĐẾN THỰC CHIẾN",
+          "page": 63
+        },
+        {
+          "level": 1,
+          "title": "Chương 8: Nhập môn TikZ — Hệ Tọa độ và Hình khối Cơ bản",
+          "page": 64
+        },
+        {
+          "level": 1,
+          "title": "Chương 9: Tùy biến Nét vẽ, Màu sắc, Hoa văn và Biến đổi Hình",
+          "page": 69
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Dựng Hình học Phẳng Chính xác với Tọa độ Cực và Đường thẳng Euler",
+          "page": 71
+        },
+        {
+          "level": 1,
+          "title": "Chương 10: Dựng Hình học Phẳng chính xác với TikZ",
+          "page": 74
+        },
+        {
+          "level": 1,
+          "title": "Chương 11: Vẽ Sơ đồ Khối, Sơ đồ Cây và Trục Thời gian",
+          "page": 78
+        },
+        {
+          "level": 0,
+          "title": "PHẦN IV: ĐỒ THỊ PGFPLOTS, HÌNH KHÔNG GIAN 3D VÀ CHUYÊN SÂU",
+          "page": 82
+        },
+        {
+          "level": 1,
+          "title": "Chương 12: Vẽ Đồ thị Hàm số và Biểu đồ Thống kê với PGFPlots",
+          "page": 83
+        },
+        {
+          "level": 1,
+          "title": "Chương 13: Dựng Hình Không gian 3D và Vòng lặp \\foreach",
+          "page": 89
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Tối ưu Đồ thị Không gian 3D PGFPlots Mượt và Nhanh",
+          "page": 91
+        },
+        {
+          "level": 1,
+          "title": "Chương 14: Cẩm nang Sửa lỗi nhanh và Lộ trình Thực chiến",
+          "page": 94
+        },
+        {
+          "level": 0,
+          "title": "PHẦN V: CHUYÊN ĐỀ THỰC CHIẾN STEM VÀ HỌC THUẬT",
+          "page": 98
+        },
+        {
+          "level": 1,
+          "title": "Chương 15: Soạn Đề thi Trắc nghiệm và Tự luận với ex_test và tcolorbox",
+          "page": 99
+        },
+        {
+          "level": 1,
+          "title": "Chương 16: Vẽ Bảng Biến thiên và Bảng Xét dấu Chuyên sâu với tkz-tab",
+          "page": 104
+        },
+        {
+          "level": 1,
+          "title": "Chương 17: Hình học Phẳng Chuyên sâu với tkz-euclide và Tiếp tuyến",
+          "page": 108
+        },
+        {
+          "level": 1,
+          "title": "Chương 18: Vẽ Sơ đồ Mạch điện và Cơ học Vật lí với circuitikz",
+          "page": 113
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Từ Thí nghiệm Vật lí–Hóa học Thực tế đến Bản vẽ Vector Chính xác",
+          "page": 113
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Chuyển đổi Mạch Thực hành Breadboard sang Sơ đồ CircuiTikZ",
+          "page": 115
+        },
+        {
+          "level": 1,
+          "title": "Chương 19: Công thức Phản ứng và Cấu tạo Hữu cơ với mhchem và chemfig",
+          "page": 120
+        },
+        {
+          "level": 1,
+          "title": "Chương 20: Thiết kế Slide Bài giảng Beamer và Khóa luận biblatex",
+          "page": 124
+        },
+        {
+          "level": 2,
+          "title": "Bài giảng Chuyên sâu: Tổ chức Dự án Luận văn Nhiều tệp và Thuyết trình Học thuật Beamer",
+          "page": 124
+        },
+        {
+          "level": 1,
+          "title": "Dự án Tốt nghiệp Cuối sách: Xuất bản Trọn bộ Đề thi THPT Toàn diện",
+          "page": 130
+        },
+        {
+          "level": 0,
+          "title": "PHỤ LỤC A–D: BỘ MẪU THỰC HÀNH, TRA CỨU CÚ PHÁP VÀ ĐÁP ÁN",
+          "page": 131
+        },
+        {
+          "level": 1,
+          "title": "Bộ Mẫu Thực hành Hoàn chỉnh (Gõ lại và Chạy ngay)",
+          "page": 131
+        },
+        {
+          "level": 1,
+          "title": "Bảng Tổng hợp Toàn bộ Cú pháp LaTeX",
+          "page": 135
+        },
+        {
+          "level": 2,
+          "title": "Nhóm 1: Khai báo, Cấu trúc Tài liệu và Quản lý Dự án",
+          "page": 135
+        },
+        {
+          "level": 2,
+          "title": "Nhóm 2: Tiếng Việt, Phông chữ, Kiểu chữ và Màu sắc",
+          "page": 136
+        },
+        {
+          "level": 2,
+          "title": "Nhóm 3: Căn lề, Cách dòng, Danh sách và Tham chiếu",
+          "page": 136
+        },
+        {
+          "level": 2,
+          "title": "Nhóm 4: Hình ảnh, Bảng biểu và Khung Hộp",
+          "page": 137
+        },
+        {
+          "level": 2,
+          "title": "Nhóm 5: Công thức Toán học, Giải tích và Khoa học Tự nhiên",
+          "page": 138
+        },
+        {
+          "level": 1,
+          "title": "Bảng Tổng hợp Toàn bộ Cú pháp TikZ và PGFPlots",
+          "page": 140
+        },
+        {
+          "level": 1,
+          "title": "Hướng dẫn Giải và Mã nguồn Đáp án Mẫu (Chương 1 – 20)",
+          "page": 144
+        },
+        {
+          "level": 1,
+          "title": "Phụ lục E: Mã nguồn & Đáp án Mẫu cho Bài tập Thực hành (Phần I–V)",
+          "page": 150
+        },
+        {
+          "level": 1,
+          "title": "Phụ lục F: Phiếu Tra cứu Nhanh 2 Trang A4 (Cheat Sheet)",
+          "page": 153
+        },
+        {
+          "level": 1,
+          "title": "Phụ lục G: 6 Dự án Mẫu Thực chiến Từ A đến Z (Sẵn sàng Chạy ngay)",
+          "page": 155
+        },
+        {
+          "level": 1,
+          "title": "Phụ lục H: Chỉ mục Tra cứu Lệnh & Gói theo Thứ tự A–Z",
+          "page": 158
+        },
+        {
+          "level": 1,
+          "title": "Phụ lục I: Phiếu Theo dõi Tiến độ 20 Chương & Sổ tay Ghi chú Cá nhân",
+          "page": 160
+        },
+        {
+          "level": 1,
+          "title": "Sổ tay Ghi chú & Phác thảo Tọa độ TikZ Cá nhân",
+          "page": 162
+        }
+      ],
+      "chapters": []
+    }
+  ]
+}

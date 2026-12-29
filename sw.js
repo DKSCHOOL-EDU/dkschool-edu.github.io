@@ -1,8 +1,8 @@
-const CACHE_NAME = 'dkschool-pwa-v80';
+const CACHE_NAME = 'dkschool-pwa-v88';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app.js?v=80',
+  './app.js?v=88',
   './offline-fallback.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -37,15 +37,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isFreshAsset = req.mode === 'navigate'
-    || (req.headers.get('accept') || '').includes('text/html')
-    || /\.(?:html|js|css|json)$/i.test(url.pathname);
+  // 0. Bypass large PDF files & Range requests so PDF.js streams pages natively (206 Partial Content)
+  if (/\.pdf$/i.test(url.pathname) || req.headers.has('range')) {
+    return;
+  }
 
-  if (isFreshAsset) {
+  // 1. Navigation / HTML / dynamic book catalog: Network-First so new versions & books appear immediately
+  if (
+    req.mode === 'navigate' ||
+    (req.headers.get('accept') || '').includes('text/html') ||
+    /\.html$/i.test(url.pathname) ||
+    /\/books\/catalog\.json$/i.test(url.pathname)
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
@@ -56,18 +63,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 2. Exams, WASM, cover images, versioned JS/CSS & icons: Instant Cache-First + background refresh (SWR)
   event.respondWith(
     caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
+      const networkFetch = fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return res;
         })
         .catch(() => cached);
-      return cached || fetchPromise;
+      return cached || networkFetch;
     })
   );
 });
